@@ -1,0 +1,461 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A meat cut available for weight-based ordering at Victoria Butcheries Limited (no prices shown).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Beef", "Goat", "Chicken", "Pork"]
+        },
+        "cutType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 280
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": ["beef", "goat", "chicken", "pork"]
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Controls whether this cut is shown on the public storefront"
+        },
+        "isOutOfStock": {
+          "type": "boolean"
+        },
+        "popular": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "pricePerKg": {
+          "type": "number",
+          "description": "Optional legacy field"
+        },
+        "stockKg": {
+          "type": "number",
+          "description": "Optional legacy stock weight in kilograms"
+        },
+        "lowStockThresholdKg": {
+          "type": "number",
+          "description": "Optional legacy threshold"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "cutType",
+        "description",
+        "imageKey",
+        "isVisible",
+        "isOutOfStock",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer meat order or supply inquiry with client type, itemized cuts/weights, delivery location, and dispatch status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^VBL-[0-9]{4}-[0-9]{3,6}$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["cart", "inquiry"]
+        },
+        "clientType": {
+          "type": "string",
+          "enum": ["Household", "Hotel", "Supermarket"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        },
+        "serverCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deliveredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 24
+        },
+        "customerPhoneNormalized": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 15,
+          "pattern": "^254[17][0-9]{8}$"
+        },
+        "deliveryZone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "deliveryInstructions": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "deliveryDate": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32
+        },
+        "deliverySlot": {
+          "type": "string",
+          "enum": [
+            "ASAP (Confirmed on Call)",
+            "ASAP (60–90 mins)",
+            "Morning (8:00 AM – 11:00 AM)",
+            "Afternoon (12:00 PM – 4:00 PM)",
+            "Evening (4:00 PM – 7:00 PM)"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["whatsapp", "email"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 25 itemized cuts in the order"
+        },
+        "orderNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["New", "Called", "Confirmed", "Delivered", "Cancelled"]
+        }
+      },
+      "required": [
+        "id",
+        "orderNumber",
+        "source",
+        "clientType",
+        "createdAt",
+        "serverCreatedAt",
+        "updatedAt",
+        "customerName",
+        "customerPhone",
+        "customerPhoneNormalized",
+        "deliveryZone",
+        "deliveryAddress",
+        "deliveryInstructions",
+        "deliveryDate",
+        "deliverySlot",
+        "channel",
+        "items",
+        "orderNotes",
+        "status"
+      ]
+    },
+    "OrderInternalNotes": {
+      "title": "OrderInternalNotes",
+      "description": "Strictly private admin-only internal notes attached to an order; never readable or writable by the public.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["text", "updatedByUid", "updatedByName", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Admin-only customer metadata keyed by normalized Kenyan phone digits.",
+      "type": "object",
+      "properties": {
+        "phoneNormalized": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 15,
+          "pattern": "^254[17][0-9]{8}$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 24
+        },
+        "clientType": {
+          "type": "string",
+          "enum": ["Household", "Hotel", "Supermarket"]
+        },
+        "defaultLocation": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "phoneNormalized",
+        "customerName",
+        "customerPhone",
+        "clientType",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Victoria Butcheries Limited staff member UID record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "role", "active", "createdAt"]
+    },
+    "ChatConversation": {
+      "title": "ChatConversation",
+      "description": "A customer live chat conversation keyed by the customer's Firebase Anonymous Auth UID.",
+      "type": "object",
+      "properties": {
+        "customerUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 24
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"]
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "lastMessageSender": {
+          "type": "string",
+          "enum": ["customer", "admin", "system"]
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastCustomerMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "unreadByAdmin": {
+          "type": "integer"
+        },
+        "unreadByCustomer": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "customerUid",
+        "customerName",
+        "customerPhone",
+        "status",
+        "lastMessageText",
+        "lastMessageSender",
+        "lastMessageAt",
+        "lastCustomerMessageAt",
+        "unreadByAdmin",
+        "unreadByCustomer",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single real-time message inside a customer chat conversation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chatId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["customer", "admin"]
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "chatId",
+        "senderUid",
+        "senderRole",
+        "senderName",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Visible meat cuts readable by the public storefront; hidden cuts and all mutations strictly restricted to approved admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer meat orders and Who We Serve inquiries; public may create New orders only, approved admins may read, list, update, or delete."
+    },
+    "/orders/{orderId}/internal/{noteDocId}": {
+      "schema": { "$ref": "#/entities/OrderInternalNotes" },
+      "description": "Strictly private staff internal notes on orders; never readable or writable by public or anonymous users."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Admin-only customer directory records keyed by normalized phone digits; strictly restricted to approved admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Approved staff admin directory used by Firestore security rules for RBAC verification."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatConversation" },
+      "description": "Customer live chat conversation header keyed by Firebase Anonymous Auth UID; owners read/write only their own chat, approved admins read and manage all chats."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Immutable live chat messages within a customer conversation."
+    }
+  }
+}

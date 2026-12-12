@@ -1,0 +1,221 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AdminDashboard } from './components/AdminDashboard';
+import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
+import { ClientOrderPanel } from './components/ClientOrderPanel';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { Footer } from './components/Footer';
+import { Header } from './components/Header';
+import { HeroSection } from './components/HeroSection';
+import { LiveChatWidget } from './components/LiveChatWidget';
+import { OrderCategoryPanel } from './components/OrderCategoryPanel';
+import { OrderSlipModal } from './components/OrderSlipModal';
+import { ProductsSection } from './components/ProductsSection';
+import { Toast } from './components/Toast';
+import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
+import { formatKg, getVisibleProducts } from './lib/butcheryLogic';
+import { useButcheryStore } from './store/useButcheryStore';
+import type { CheckoutFormInput, ClientType, MeatCategory, Order, Product } from './types';
+
+function getRouteFromPath(): 'store' | 'admin' {
+  return window.location.pathname.startsWith('/admin') ? 'admin' : 'store';
+}
+
+export function App() {
+  const {
+    products,
+    orders,
+    cart,
+    firebaseUser,
+    authReady,
+    isFirebaseAdmin,
+    adminCheckLoading,
+    ordersLoading,
+    ordersError,
+    productsLoading,
+    productsError,
+    addToCart,
+    updateCartItemWeight,
+    removeFromCart,
+    placeOrder,
+    submitClientInquiryOrder,
+    updateOrderStatus,
+    updateOrderDetails,
+    loadOrderInternalNotes,
+    saveOrderInternalNotes,
+    syncCatalogToCloud,
+  } = useButcheryStore();
+
+  const [route, setRoute] = useState<'store' | 'admin'>(getRouteFromPath);
+  const [orderPanelCategory, setOrderPanelCategory] = useState<MeatCategory | null>(null);
+  const [clientOrderType, setClientOrderType] = useState<ClientType | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [activeSlipOrder, setActiveSlipOrder] = useState<Order | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const visibleProducts = useMemo(() => getVisibleProducts(products), [products]);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 3800);
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setRoute(getRouteFromPath());
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const navigate = useCallback((nextRoute: 'store' | 'admin', sectionId?: string) => {
+    const targetPath = nextRoute === 'admin' ? '/admin' : '/';
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setRoute(nextRoute);
+
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const behavior: ScrollBehavior = prefersReduced ? 'auto' : 'smooth';
+
+    if (nextRoute === 'admin') {
+      window.scrollTo({ top: 0, behavior });
+      return;
+    }
+
+    window.setTimeout(() => {
+      if (!sectionId || sectionId === 'top') {
+        window.scrollTo({ top: 0, behavior });
+      } else {
+        const el = document.getElementById(sectionId);
+        el?.scrollIntoView({ behavior, block: 'start' });
+      }
+    }, 30);
+  }, []);
+
+  const handleAddToCart = useCallback(
+    (product: Product, weightKg: number, prepNotes: string) => {
+      addToCart(product, weightKg, prepNotes);
+      showToast(`Added ${formatKg(weightKg)} of ${product.name} to your cart.`);
+    },
+    [addToCart, showToast]
+  );
+
+  const handleCheckoutSubmit = useCallback(
+    async (form: CheckoutFormInput) => {
+      const createdOrder = await placeOrder(form);
+      setCartOpen(false);
+      setActiveSlipOrder(createdOrder);
+      showToast(`Order ${createdOrder.orderNumber} logged. Your Digital Order Slip is ready.`);
+    },
+    [placeOrder, showToast]
+  );
+
+  if (route === 'admin') {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen bg-[#F8F4EC] text-[#171412] overflow-x-clip">
+          <AdminDashboard
+            products={products}
+            orders={orders}
+            firebaseUser={firebaseUser}
+            authReady={authReady}
+            isFirebaseAdmin={isFirebaseAdmin}
+            adminCheckLoading={adminCheckLoading}
+            ordersLoading={ordersLoading}
+            ordersError={ordersError}
+            productsLoading={productsLoading}
+            productsError={productsError}
+            onUpdateOrderStatus={updateOrderStatus}
+            onUpdateOrderDetails={updateOrderDetails}
+            onLoadInternalNotes={loadOrderInternalNotes}
+            onSaveInternalNotes={saveOrderInternalNotes}
+            onViewOrderSlip={(order) => setActiveSlipOrder(order)}
+            onSyncCatalogToCloud={syncCatalogToCloud}
+            onBackToStore={() => navigate('store', 'top')}
+            onNotify={showToast}
+          />
+
+          <OrderSlipModal
+            order={activeSlipOrder}
+            onClose={() => setActiveSlipOrder(null)}
+          />
+
+          <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
+  return (
+    <ErrorBoundary>
+      <div className="min-h-screen flex flex-col bg-[#F8F4EC] text-[#171412] overflow-x-clip">
+        <Header
+          currentRoute={route}
+          cartCount={cart.length}
+          onNavigate={navigate}
+          onOpenCart={() => setCartOpen(true)}
+        />
+
+        <main className="flex-1">
+          <HeroSection onOrderNow={() => navigate('store', 'products')} />
+          <ProductsSection
+            products={visibleProducts}
+            onOpenOrderPanel={(category) => setOrderPanelCategory(category)}
+          />
+          <WhoWeServeAndProcess
+            onOrderNow={() => navigate('store', 'products')}
+            onSelectClientType={(type) => setClientOrderType(type)}
+          />
+        </main>
+
+        <Footer onNavigate={navigate} />
+
+        <LiveChatWidget />
+
+        <OrderCategoryPanel
+          category={orderPanelCategory}
+          products={visibleProducts}
+          cart={cart}
+          onClose={() => setOrderPanelCategory(null)}
+          onAddToCart={handleAddToCart}
+        />
+
+        <ClientOrderPanel
+          clientType={clientOrderType}
+          cartCount={cart.length}
+          onClose={() => setClientOrderType(null)}
+          onOpenCart={() => setCartOpen(true)}
+          onSubmitInquiryOrder={submitClientInquiryOrder}
+          onNotify={showToast}
+        />
+
+        <CartCheckoutDrawer
+          isOpen={cartOpen}
+          cart={cart}
+          products={visibleProducts}
+          onClose={() => setCartOpen(false)}
+          onUpdateWeight={updateCartItemWeight}
+          onRemoveItem={removeFromCart}
+          onSubmitOrder={handleCheckoutSubmit}
+        />
+
+        <OrderSlipModal
+          order={activeSlipOrder}
+          onClose={() => setActiveSlipOrder(null)}
+        />
+
+        <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
+      </div>
+    </ErrorBoundary>
+  );
+}
+
+export default App;
