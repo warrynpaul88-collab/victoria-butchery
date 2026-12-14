@@ -57,21 +57,25 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
           className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-6 bg-white"
         >
           {/* Receipt Header */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E5DCCD]">
-            <div>
-              <h3 className="font-display text-2xl font-bold text-[#171412]">
-                {BUSINESS_INFO.name}
-              </h3>
-              <p className="text-xs text-[#575049] mt-0.5">{BUSINESS_INFO.tagline}</p>
-              <p className="text-xs font-mono tabular-nums text-[#756A5F] mt-2">
-                {BUSINESS_INFO.primaryPhoneDisplay} / {BUSINESS_INFO.secondaryPhoneDisplay} ·{' '}
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E2E4E8]">
+            <div className="space-y-2">
+              <div className="bg-white inline-block px-2 py-1 rounded border border-[#E2E4E8]">
+                <img
+                  src="/logo.jpeg"
+                  alt="Victoria Butcheries Limited logo"
+                  className="h-10 w-auto max-w-[160px] object-contain"
+                />
+              </div>
+              <p className="text-xs text-[#575049]">{BUSINESS_INFO.tagline}</p>
+              <p className="text-xs font-mono tabular-nums text-[#756A5F]">
+                Phones: {BUSINESS_INFO.primaryPhoneDisplay} &amp; {BUSINESS_INFO.secondaryPhoneDisplay} ·{' '}
                 {BUSINESS_INFO.email}
               </p>
             </div>
             <div className="sm:text-right">
               <p className="text-xs text-[#756A5F]">Order ID</p>
               <p
-                className="font-mono tabular-nums text-lg font-bold text-[#6E0F1F]"
+                className="font-mono tabular-nums text-lg font-bold text-[#E31E24]"
                 data-testid="slip-order-number"
               >
                 {order.orderNumber}
@@ -152,7 +156,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
           <div className="border-t border-[#171412] pt-4 space-y-1.5 text-sm">
             <div className="flex justify-between items-baseline">
               <span className="font-bold text-[#171412] text-base">Total Order Weight</span>
-              <span className="font-mono tabular-nums text-xl font-bold text-[#6E0F1F]">
+              <span className="font-mono tabular-nums text-xl font-bold text-[#E31E24]">
                 {totalWeightKg > 0 ? formatKg(totalWeightKg) : 'To confirm on call'}
               </span>
             </div>
@@ -163,7 +167,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
         </div>
 
         {/* Instant Dispatch & Download Action Bar */}
-        <div className="no-print px-6 py-4 bg-[#F8F4EC] border-t border-[#E5DCCD] space-y-3">
+        <div className="no-print px-6 py-4 bg-[#F7F8FA] border-t border-[#E2E4E8] space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <a
               href={primaryWhatsAppUrl}
@@ -171,8 +175,8 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
               rel="noopener noreferrer"
               className={`min-h-[44px] px-4 py-2.5 rounded-md text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                 order.channel === 'whatsapp'
-                  ? 'bg-[#6E0F1F] text-white hover:bg-[#540B17]'
-                  : 'bg-[#171412] text-white hover:bg-[#2F2A26]'
+                  ? 'bg-[#E31E24] text-white hover:bg-[#B3141B]'
+                  : 'bg-[#111111] text-white hover:bg-[#222222]'
               }`}
             >
               <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -183,8 +187,8 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
               href={emailUrl}
               className={`min-h-[44px] px-4 py-2.5 rounded-md text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                 order.channel === 'email'
-                  ? 'bg-[#6E0F1F] text-white hover:bg-[#540B17]'
-                  : 'bg-white text-[#171412] border border-[#D8CEBE] hover:border-[#B8935A]'
+                  ? 'bg-[#E31E24] text-white hover:bg-[#B3141B]'
+                  : 'bg-white text-[#111111] border border-[#D8CEBE] hover:border-[#E31E24]'
               }`}
             >
               <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -197,7 +201,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
               <button
                 type="button"
                 onClick={() => downloadOrderSlipImage(order)}
-                className="min-h-[40px] px-3.5 py-2 rounded-md bg-white border border-[#D8CEBE] text-xs font-semibold text-[#171412] hover:border-[#B8935A] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-3.5 py-2 rounded-md bg-white border border-[#D8CEBE] text-xs font-semibold text-[#111111] hover:border-[#E31E24] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Download Order Slip (PNG)</span>
@@ -206,7 +210,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="min-h-[40px] px-3.5 py-2 rounded-md bg-white border border-[#D8CEBE] text-xs font-semibold text-[#171412] hover:border-[#B8935A] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-3.5 py-2 rounded-md bg-white border border-[#D8CEBE] text-xs font-semibold text-[#111111] hover:border-[#E31E24] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Print / Save PDF</span>
@@ -217,7 +221,7 @@ export function OrderSlipModal({ order, onClose }: OrderSlipModalProps) {
               href={secondaryWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs font-medium text-[#575049] hover:text-[#6E0F1F] hover:underline"
+              className="text-xs font-medium text-[#575049] hover:text-[#E31E24] hover:underline"
             >
               Alt WhatsApp: {BUSINESS_INFO.secondaryPhoneDisplay}
             </a>

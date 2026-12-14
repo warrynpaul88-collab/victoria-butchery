@@ -106,20 +106,20 @@ export function Header({
   };
 
   const whatsappUrl = buildWhatsAppInquiryUrl();
-  const phoneHotline = 'tel:+254700000000';
-  const phoneDisplay = '+254 700 000 000';
+  const phoneHotline = `tel:+${BUSINESS_INFO.primaryWhatsApp}`;
+  const phoneDisplay = BUSINESS_INFO.primaryPhoneDisplay;
 
   return (
     <>
       <header
         className={`sticky top-0 z-40 transition-all duration-200 ${
           isScrolled
-            ? 'bg-[#171412]/92 backdrop-blur-md border-b border-[#B8935A]/35 shadow-[0_6px_28px_-6px_rgba(0,0,0,0.5)]'
-            : 'bg-gradient-to-r from-[#171412] to-[#1F1A17] border-b border-[#B8935A]/35'
+            ? 'bg-[#111111]/92 backdrop-blur-md border-b border-[#C9CDD2]/30 shadow-[0_6px_28px_-6px_rgba(0,0,0,0.5)]'
+            : 'bg-gradient-to-r from-[#111111] to-[#1A1615] border-b border-[#C9CDD2]/30'
         }`}
       >
         <div className="w-full site-container h-16 flex items-center justify-between gap-4">
-          {/* Left: Brand Logo with small gold line */}
+          {/* Left: Brand Logo image on white rounded badge */}
           <div className="flex items-center min-w-0">
             <a
               href="/"
@@ -127,15 +127,15 @@ export function Header({
                 e.preventDefault();
                 handleNavClick(undefined);
               }}
-              className="group flex flex-col justify-center min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] rounded"
+              className="group flex items-center gap-2.5 min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2] rounded p-0.5"
             >
-              <span className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#F8F4EC] group-hover:text-white transition-colors duration-200 whitespace-nowrap">
-                {BUSINESS_INFO.shortName}
-              </span>
-              <span
-                className="h-0.5 w-7 bg-[#B8935A] rounded-full mt-0.5 transition-all duration-200 group-hover:w-full"
-                aria-hidden="true"
-              />
+              <div className="bg-white px-2 py-1 rounded-md shadow-xs flex items-center justify-center">
+                <img
+                  src="/logo.jpeg"
+                  alt="Victoria Butcheries Limited logo"
+                  className="h-10 sm:h-12 w-auto max-w-[170px] sm:max-w-[200px] object-contain"
+                />
+              </div>
             </a>
           </div>
 
@@ -183,39 +183,39 @@ export function Header({
             <a
               href={phoneHotline}
               title="Call Victoria Butcheries Hotline"
-              className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold text-[#F8F4EC] hover:bg-white/5 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A]"
+              className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold text-white hover:bg-white/5 transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2]"
             >
-              <span className="w-6 h-6 rounded-full bg-[#B8935A] text-[#171412] flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-full bg-[#E31E24] text-white flex items-center justify-center shrink-0">
                 <Phone className="w-3 h-3" aria-hidden="true" />
               </span>
               <span className="font-mono tabular-nums text-xs">{phoneDisplay}</span>
             </a>
 
-            {/* Chat shortcut (Desktop): cream text & icon, thin gold outline that fills gold on hover */}
+            {/* Chat shortcut (Desktop): cream text & icon, thin steel outline that fills steel on hover */}
             <button
               type="button"
               onClick={handleChatShortcut}
               title="Open customer chat"
-              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold text-[#F8F4EC] border border-[#B8935A] hover:bg-[#B8935A] hover:text-[#171412] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A]"
+              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-semibold text-white border border-[#C9CDD2]/60 hover:bg-[#C9CDD2] hover:text-[#111111] transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2]"
             >
-              <MessageSquareText className="w-3.5 h-3.5 text-[#F8F4EC] group-hover:text-[#171412]" aria-hidden="true" />
+              <MessageSquareText className="w-3.5 h-3.5 text-white" aria-hidden="true" />
               <span>Chat with us</span>
             </button>
 
-            {/* Oxblood Cart Button with thin gold border */}
+            {/* Bright Red Cart Button with steel border */}
             {currentRoute === 'store' ? (
               <button
                 type="button"
                 onClick={onOpenCart}
                 aria-label={`Open order cart (${cartCount} items)`}
                 data-testid="header-cart-button"
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 min-h-[40px] rounded-md bg-[#6E0F1F] text-white border border-[#B8935A] text-xs sm:text-sm font-semibold hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] shadow-sm transition-all duration-200 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 min-h-[40px] rounded-md bg-[#E31E24] text-white border border-[#C9CDD2]/55 text-xs sm:text-sm font-semibold hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2] shadow-sm transition-all duration-200 cursor-pointer"
               >
                 <div className="relative">
-                  <ShoppingBag className="w-4 h-4 text-[#F8F4EC] shrink-0" aria-hidden="true" />
+                  <ShoppingBag className="w-4 h-4 text-white shrink-0" aria-hidden="true" />
                   {cartCount > 0 && (
                     <span
-                      className={`absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B8935A] text-[#171412] text-[10px] font-mono font-bold inline-flex items-center justify-center transition-transform ${
+                      className={`absolute -top-1.5 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9CDD2] text-[#111111] text-[10px] font-mono font-bold inline-flex items-center justify-center transition-transform ${
                         badgeBounced ? 'scale-130 animate-bounce' : 'scale-100'
                       }`}
                     >
@@ -231,7 +231,7 @@ export function Header({
               <button
                 type="button"
                 onClick={() => onNavigate('store', 'top')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-md bg-[#171412] text-white border border-[#B8935A] text-xs sm:text-sm font-semibold hover:bg-[#2F2A26] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-md bg-[#111111] text-white border border-[#C9CDD2]/50 text-xs sm:text-sm font-semibold hover:bg-[#222222] transition-colors duration-200 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2]"
               >
                 <span>Storefront</span>
               </button>

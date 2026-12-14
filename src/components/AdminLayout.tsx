@@ -89,23 +89,23 @@ export function AdminLayout({
       {/* Desktop Left Charcoal Sidebar (#171412) with Gold Icons & Victoria Butcheries Logo */}
       <aside
         aria-label="Admin Navigation"
-        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[#171412] text-[#F8F4EC] border-r border-[#B8935A]/25 z-30"
+        className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[#111111] text-white border-r border-[#C9CDD2]/30 z-30"
       >
-        {/* Brand Block with Gold Line */}
-        <div className="px-6 py-5 border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#B8935A]" aria-hidden="true" />
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D8C19A]">
-              Operations Portal
-            </p>
+        {/* Brand Block with Logo */}
+        <div className="px-5 py-4 border-b border-white/10 space-y-2">
+          <div className="bg-white px-2 py-1.5 rounded-lg shadow-xs inline-block">
+            <img
+              src="/logo.jpeg"
+              alt="Victoria Butcheries Limited logo"
+              className="h-9 w-auto max-w-[150px] object-contain"
+            />
           </div>
-          <p className="mt-1 font-display text-xl font-bold text-white tracking-tight">
-            {BUSINESS_INFO.shortName}
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#C9CDD2]">
+            Operations Portal
           </p>
-          <div className="mt-1 h-0.5 w-10 bg-[#B8935A] rounded-full" aria-hidden="true" />
         </div>
 
-        {/* Navigation Links with Gold Icons & Badges */}
+        {/* Navigation Links with Steel Icons & Badges */}
         <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -120,14 +120,14 @@ export function AdminLayout({
                 data-testid={`admin-nav-${item.id}`}
                 className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#6E0F1F] text-white shadow-sm ring-1 ring-[#B8935A]/45'
-                    : 'text-[#D8CEC0] hover:bg-white/5 hover:text-white'
+                    ? 'bg-[#E31E24] text-white shadow-sm ring-1 ring-[#C9CDD2]/45'
+                    : 'text-white/80 hover:bg-white/5 hover:text-white'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
                     className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? 'text-[#D8C19A]' : 'text-[#B8935A]'
+                      isActive ? 'text-white' : 'text-[#C9CDD2]'
                     }`}
                     aria-hidden="true"
                   />
@@ -138,8 +138,8 @@ export function AdminLayout({
                     data-testid={`admin-badge-${item.id}`}
                     className={`min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center ${
                       isActive
-                        ? 'bg-[#171412] text-[#D8C19A]'
-                        : 'bg-[#6E0F1F] text-white'
+                        ? 'bg-[#111111] text-[#C9CDD2]'
+                        : 'bg-[#E31E24] text-white'
                     }`}
                   >
                     {badgeCount > 99 ? '99+' : badgeCount}
@@ -155,9 +155,9 @@ export function AdminLayout({
           <button
             type="button"
             onClick={onBackToStore}
-            className="w-full min-h-[40px] px-3 py-2 rounded-md border border-white/15 text-xs font-semibold text-[#F8F4EC]/90 hover:bg-white/5 hover:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[40px] px-3 py-2 rounded-md border border-white/15 text-xs font-semibold text-white/90 hover:bg-white/5 hover:text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#C9CDD2]" aria-hidden="true" />
             <span>View Storefront</span>
           </button>
 
@@ -165,22 +165,26 @@ export function AdminLayout({
             type="button"
             onClick={() => void onSignOut()}
             data-testid="admin-signout-desktop"
-            className="w-full min-h-[40px] px-3 py-2 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#6E0F1F] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[40px] px-3 py-2 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#E31E24] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
+            <LogOut className="w-3.5 h-3.5 text-[#C9CDD2]" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       {/* Mobile Compact Top Header */}
-      <header className="lg:hidden sticky top-0 z-30 bg-[#171412] text-white border-b border-[#B8935A]/30">
+      <header className="lg:hidden sticky top-0 z-30 bg-[#111111] text-white border-b border-[#C9CDD2]/30">
         <div className="px-4 h-14 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-[#D8C19A] leading-none">
-              {BUSINESS_INFO.shortName}
-            </p>
-            <h1 className="font-display text-lg font-bold text-white truncate mt-0.5">
+          <div className="min-w-0 flex items-center gap-2">
+            <div className="bg-white px-2 py-1 rounded shadow-xs">
+              <img
+                src="/logo.jpeg"
+                alt="Victoria Butcheries Limited logo"
+                className="h-6 w-auto max-w-[100px] object-contain"
+              />
+            </div>
+            <h1 className="font-display text-sm font-bold text-white truncate">
               {SECTION_TITLES[activeSection]}
             </h1>
           </div>
@@ -190,17 +194,17 @@ export function AdminLayout({
               type="button"
               onClick={onBackToStore}
               aria-label="View public storefront"
-              className="w-9 h-9 rounded-md border border-white/15 inline-flex items-center justify-center text-[#F8F4EC] hover:bg-white/10 cursor-pointer"
+              className="w-9 h-9 rounded-md border border-white/15 inline-flex items-center justify-center text-white hover:bg-white/10 cursor-pointer"
             >
-              <ExternalLink className="w-4 h-4 text-[#D8C19A]" aria-hidden="true" />
+              <ExternalLink className="w-4 h-4 text-[#C9CDD2]" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => void onSignOut()}
               data-testid="admin-signout-mobile"
-              className="min-h-[36px] px-3 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#6E0F1F] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[36px] px-3 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#E31E24] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
+              <LogOut className="w-3.5 h-3.5 text-[#C9CDD2]" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
@@ -322,7 +326,7 @@ export function AdminLayout({
       {/* Mobile Bottom Navigation Bar (Charcoal, <= 64px height, >= 44px touch targets) */}
       <nav
         aria-label="Mobile Admin Navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#171412] border-t border-[#B8935A]/35 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#111111] border-t border-[#C9CDD2]/30 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-5 gap-1">
           {NAV_ITEMS.map((item) => {
@@ -338,19 +342,19 @@ export function AdminLayout({
                 data-testid={`admin-mobile-nav-${item.id}`}
                 className={`relative min-h-[48px] rounded-md flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#6E0F1F] text-white'
-                    : 'text-[#C8BEB0] hover:text-white'
+                    ? 'bg-[#E31E24] text-white'
+                    : 'text-white/70 hover:text-white'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-[#D8C19A]' : 'text-[#B8935A]'
+                    isActive ? 'text-white' : 'text-[#C9CDD2]'
                   }`}
                   aria-hidden="true"
                 />
                 <span className="leading-none">{item.mobileLabel}</span>
                 {badgeCount > 0 && (
-                  <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B8935A] text-[#171412] text-[10px] font-mono font-bold inline-flex items-center justify-center">
+                  <span className="absolute top-1 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C9CDD2] text-[#111111] text-[10px] font-mono font-bold inline-flex items-center justify-center">
                     {badgeCount > 9 ? '9+' : badgeCount}
                   </span>
                 )}

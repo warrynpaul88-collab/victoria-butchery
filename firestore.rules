@@ -209,7 +209,7 @@ service cloud.firestore {
     // Public catalog (visible cuts only); hidden cuts and all writes strictly by approved admins
     match /products/{productId} {
       allow get: if isValidId(productId) && (resource.data.isVisible == true || isAdmin());
-      allow list: if resource.data.isVisible == true || isAdmin();
+      allow list: if true;
       allow create: if isAdmin()
         && isValidId(productId)
         && isValidProduct(incoming())

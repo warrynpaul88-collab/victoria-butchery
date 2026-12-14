@@ -156,21 +156,25 @@ export function AdminLoginScreen({
       className="min-h-screen bg-[#F8F4EC] text-[#171412] flex flex-col"
       data-testid="admin-login-screen"
     >
-      {/* Top Charcoal & Gold Brand Strip */}
-      <div className="bg-[#171412] border-b border-[#B8935A]/40">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+      {/* Top Charcoal & Steel Brand Strip */}
+      <div className="bg-[#111111] border-b border-[#C9CDD2]/30">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="font-display text-base sm:text-lg font-bold text-white truncate">
-              {BUSINESS_INFO.shortName}
-            </span>
-            <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#D8C19A] hidden sm:inline">
+            <div className="bg-white px-2 py-1 rounded-md shadow-xs flex items-center justify-center">
+              <img
+                src="/logo.jpeg"
+                alt="Victoria Butcheries Limited logo"
+                className="h-8 w-auto max-w-[140px] object-contain"
+              />
+            </div>
+            <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#C9CDD2] hidden sm:inline">
               Admin Portal
             </span>
           </div>
           <button
             type="button"
             onClick={onBackToStore}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F8F4EC]/85 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/85 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to Storefront</span>
@@ -180,8 +184,8 @@ export function AdminLoginScreen({
 
       {/* Centered Auth Card */}
       <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
-        <div className="w-full max-w-md bg-white border border-[#E5DCCD] rounded-xl shadow-[0_14px_38px_-22px_rgba(23,20,18,0.28)] overflow-hidden">
-          <div className="h-1 bg-gradient-to-r from-[#6E0F1F] via-[#B8935A] to-[#6E0F1F]" />
+        <div className="w-full max-w-md bg-white border border-[#E2E4E8] rounded-xl shadow-[0_14px_38px_-22px_rgba(17,17,17,0.28)] overflow-hidden">
+          <div className="h-1 bg-gradient-to-r from-[#E31E24] via-[#C9CDD2] to-[#E31E24]" />
 
           <div className="p-6 sm:p-8">
             <div className="flex items-center gap-2 text-[#6E0F1F]">
@@ -256,7 +260,7 @@ export function AdminLoginScreen({
                   disabled={verificationSending}
                   onClick={handleSendVerification}
                   data-testid="send-verification-button"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#B8935A] text-white text-sm font-semibold hover:bg-[#A07D48] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#E31E24] text-white text-sm font-semibold hover:bg-[#B3141B] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {verificationSending ? 'Sending Verification Email...' : 'Send Verification Email'}
                 </button>
@@ -269,7 +273,7 @@ export function AdminLoginScreen({
                     setVerificationSent(false);
                     setErrorMessage(null);
                   }}
-                  className="w-full min-h-[42px] px-4 py-2 rounded-md border border-[#D8CEBE] bg-[#F8F4EC] text-xs font-semibold text-[#171412] hover:border-[#B8935A] transition-colors cursor-pointer"
+                  className="w-full min-h-[42px] px-4 py-2 rounded-md border border-[#D8CEBE] bg-[#F7F8FA] text-xs font-semibold text-[#111111] hover:border-[#E31E24] transition-colors cursor-pointer"
                 >
                   Back to Sign In
                 </button>
@@ -284,7 +288,7 @@ export function AdminLoginScreen({
                 <div>
                   <label
                     htmlFor="admin-email"
-                    className="block text-xs font-semibold text-[#171412] mb-1.5"
+                    className="block text-xs font-semibold text-[#111111] mb-1.5"
                   >
                     Staff Email
                   </label>
@@ -305,7 +309,7 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="admin@victoriabutcheries.co.ke"
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F] focus:ring-1 focus:ring-[#6E0F1F]"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#111111] placeholder:text-[#8C8277] focus:outline-none focus:border-[#E31E24] focus:ring-1 focus:ring-[#E31E24]"
                     />
                   </div>
                 </div>
@@ -314,7 +318,7 @@ export function AdminLoginScreen({
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label
                       htmlFor="admin-password"
-                      className="block text-xs font-semibold text-[#171412]"
+                      className="block text-xs font-semibold text-[#111111]"
                     >
                       Password
                     </label>
@@ -326,7 +330,7 @@ export function AdminLoginScreen({
                         setResetSentEmail(null);
                       }}
                       data-testid="admin-forgot-password-button"
-                      className="text-xs font-semibold text-[#6E0F1F] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#E31E24] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -344,13 +348,13 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="Enter your password"
-                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F] focus:ring-1 focus:ring-[#6E0F1F]"
+                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#111111] placeholder:text-[#8C8277] focus:outline-none focus:border-[#E31E24] focus:ring-1 focus:ring-[#E31E24]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded text-[#6B6157] hover:text-[#171412] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded text-[#6B6157] hover:text-[#111111] cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -365,7 +369,7 @@ export function AdminLoginScreen({
                   type="submit"
                   disabled={submitting}
                   data-testid="admin-signin-submit"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#6E0F1F] text-white text-sm font-semibold hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E0F1F] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#E31E24] text-white text-sm font-semibold hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E31E24] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Signing in...' : 'Sign In to Admin Panel'}
                 </button>
@@ -380,7 +384,7 @@ export function AdminLoginScreen({
                 <div>
                   <label
                     htmlFor="admin-reset-email"
-                    className="block text-xs font-semibold text-[#171412] mb-1.5"
+                    className="block text-xs font-semibold text-[#111111] mb-1.5"
                   >
                     Approved Staff Email
                   </label>
@@ -401,7 +405,7 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="admin@victoriabutcheries.co.ke"
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F] focus:ring-1 focus:ring-[#6E0F1F]"
+                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#111111] placeholder:text-[#8C8277] focus:outline-none focus:border-[#E31E24] focus:ring-1 focus:ring-[#E31E24]"
                     />
                   </div>
                 </div>
@@ -410,7 +414,7 @@ export function AdminLoginScreen({
                   type="submit"
                   disabled={submitting}
                   data-testid="admin-reset-submit"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#6E0F1F] text-white text-sm font-semibold hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E0F1F] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#E31E24] text-white text-sm font-semibold hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E31E24] transition-colors disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Sending Reset Link...' : 'Send Password Reset Email'}
                 </button>

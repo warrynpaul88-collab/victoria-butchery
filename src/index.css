@@ -5,20 +5,20 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-oxblood: #6E0F1F;
-  --color-oxblood-dark: #540B17;
-  --color-charcoal: #171412;
-  --color-cream: #F8F4EC;
-  --color-gold: #B8935A;
-  --color-hairline: #E5DCCD;
+  --color-oxblood: #E31E24;
+  --color-oxblood-dark: #B3141B;
+  --color-charcoal: #111111;
+  --color-cream: #FFFFFF;
+  --color-gold: #C9CDD2;
+  --color-hairline: #E2E4E8;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    color: #171412;
-    background-color: #F8F4EC;
+    color: #111111;
+    background-color: #F7F8FA;
     overflow-x: clip;
   }
 
@@ -92,25 +92,25 @@
 
 /* Lightweight CSS + inline SVG slate texture for the Products section */
 .products-slate-texture {
-  background-color: #171412;
+  background-color: #111111;
   background-image:
     linear-gradient(
       118deg,
-      rgba(248, 244, 236, 0.03) 0%,
+      rgba(255, 255, 255, 0.03) 0%,
       transparent 34%,
-      rgba(0, 0, 0, 0.24) 62%,
-      rgba(248, 244, 236, 0.025) 100%
+      rgba(0, 0, 0, 0.35) 62%,
+      rgba(255, 255, 255, 0.02) 100%
     ),
     linear-gradient(
       165deg,
-      rgba(255, 255, 255, 0.02) 0%,
+      rgba(227, 30, 36, 0.06) 0%,
       transparent 45%,
-      rgba(0, 0, 0, 0.18) 100%
+      rgba(0, 0, 0, 0.25) 100%
     ),
     repeating-linear-gradient(
       -14deg,
-      rgba(248, 244, 236, 0.012) 0px,
-      rgba(248, 244, 236, 0.012) 1px,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 1px,
       transparent 1px,
       transparent 9px
     );
@@ -124,8 +124,8 @@
 .products-oxblood-glow {
   background: radial-gradient(
     ellipse 560px 250px at 50% 9%,
-    rgba(110, 15, 31, 0.56) 0%,
-    rgba(110, 15, 31, 0.22) 45%,
+    rgba(227, 30, 36, 0.45) 0%,
+    rgba(227, 30, 36, 0.18) 45%,
     transparent 76%
   );
 }
@@ -157,28 +157,28 @@
   }
 }
 
-/* Deep charcoal-to-oxblood backdrop & gentle tab crossfade for Who We Serve */
+/* Deep charcoal-to-red backdrop & gentle tab crossfade for Who We Serve */
 .who-we-serve-dark-bg {
-  background-color: #171412;
+  background-color: #111111;
   background-image:
     radial-gradient(
       ellipse 640px 300px at 50% 8%,
-      rgba(110, 15, 31, 0.42) 0%,
-      rgba(110, 15, 31, 0.14) 48%,
+      rgba(227, 30, 36, 0.38) 0%,
+      rgba(227, 30, 36, 0.12) 48%,
       transparent 78%
     ),
     radial-gradient(
       ellipse 560px 380px at 88% 92%,
-      rgba(110, 15, 31, 0.5) 0%,
-      rgba(110, 15, 31, 0.18) 50%,
+      rgba(227, 30, 36, 0.45) 0%,
+      rgba(227, 30, 36, 0.15) 50%,
       transparent 78%
     ),
     linear-gradient(
       152deg,
-      #171412 0%,
-      #1F1112 42%,
-      #3D0B14 78%,
-      #590D1A 100%
+      #111111 0%,
+      #1A0C0D 42%,
+      #3D0B0F 78%,
+      #5E1117 100%
     );
 }
 

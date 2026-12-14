@@ -10,7 +10,7 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
   return (
     <div id="top">
       {/* Full-Width Hero: fluid height fitting short laptops (720px) and ultrawide monitors */}
-      <section className="relative overflow-hidden bg-[#171412] min-h-[68svh] lg:min-h-[580px] lg:h-[calc(100vh-4rem)] lg:max-h-[820px] flex items-center">
+      <section className="relative overflow-hidden bg-[#111111] min-h-[68svh] lg:min-h-[580px] lg:h-[calc(100vh-4rem)] lg:max-h-[820px] flex items-center">
         <img
           src={SITE_IMAGES.hero}
           alt="Fresh marbled beef steaks and butcher cuts prepared at Victoria Butcheries Limited"
@@ -23,20 +23,20 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
         {/* Directional dark fade for WCAG AA+ contrast on text */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#171412]/95 via-[#171412]/85 to-[#171412]/55 sm:from-[#171412]/95 sm:via-[#171412]/68 sm:to-[#171412]/20"
+          className="absolute inset-0 bg-gradient-to-r from-[#111111]/95 via-[#111111]/85 to-[#111111]/55 sm:from-[#111111]/95 sm:via-[#111111]/68 sm:to-[#111111]/20"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#171412]/60 to-transparent"
+          className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#111111]/60 to-transparent"
         />
 
         {/* 1200px Max-Width Centered Container with 24px desktop and 16px mobile padding */}
         <div className="relative z-10 w-full site-container py-6 sm:py-10 lg:py-12">
           <div className="max-w-2xl">
-            {/* Small Gold Category Badge */}
+            {/* Small Steel Category Badge */}
             <div className="flex items-center gap-2.5 mb-2.5 sm:mb-4">
-              <span className="h-px w-6 sm:w-8 bg-[#B8935A]" aria-hidden="true" />
-              <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#E5D3B3] uppercase">
+              <span className="h-px w-6 sm:w-8 bg-[#C9CDD2]" aria-hidden="true" />
+              <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#C9CDD2] uppercase">
                 Fresh Meat Delivery Across Kenya
               </p>
             </div>
@@ -46,18 +46,18 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
               <span className="block text-[clamp(1.85rem,6vw,3.85rem)] leading-none">
                 Victoria Butcheries
               </span>
-              <span className="mt-1 block text-sm sm:text-lg font-medium tracking-[0.16em] uppercase text-[#D8C19A]">
+              <span className="mt-1 block text-sm sm:text-lg font-medium tracking-[0.16em] uppercase text-[#C9CDD2]">
                 Limited
               </span>
             </h1>
 
             {/* Concise Value Line */}
-            <p className="mt-2.5 sm:mt-4 text-base sm:text-xl font-medium text-[#F8F4EC] leading-snug [text-wrap:balance]">
+            <p className="mt-2.5 sm:mt-4 text-base sm:text-xl font-medium text-white leading-snug [text-wrap:balance]">
               &ldquo;{BUSINESS_INFO.tagline}&rdquo;
             </p>
 
             {/* Body Explanation: Concise on phones so button stays above fold */}
-            <p className="mt-2 sm:mt-3 text-sm sm:text-base text-[#F8F4EC]/85 leading-relaxed max-w-lg">
+            <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/85 leading-relaxed max-w-lg">
               Order fresh beef, goat, chicken, and pork by exact kilogram weight, trimmed to your cut instructions and delivered promptly.
             </p>
 
@@ -67,7 +67,7 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
                 type="button"
                 onClick={onOrderNow}
                 data-testid="hero-order-button"
-                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 min-h-[48px] rounded-md bg-[#6E0F1F] text-white text-sm sm:text-base font-semibold border border-[#B8935A]/40 hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] shadow-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 min-h-[48px] rounded-md bg-[#E31E24] text-white text-sm sm:text-base font-semibold border border-[#C9CDD2]/40 hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2] shadow-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Order Fresh Meat Now</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -75,9 +75,9 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
 
               <a
                 href={`tel:${BUSINESS_INFO.primaryPhoneRaw}`}
-                className="inline-flex items-center gap-2.5 px-5 py-3.5 min-h-[48px] rounded-md bg-[#171412]/75 text-white text-sm sm:text-base font-semibold border border-[#B8935A]/50 hover:bg-[#171412] hover:border-[#B8935A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2.5 px-5 py-3.5 min-h-[48px] rounded-md bg-[#111111]/85 text-white text-sm sm:text-base font-semibold border border-[#C9CDD2]/50 hover:bg-[#111111] hover:border-[#C9CDD2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2] transition-colors whitespace-nowrap shrink-0"
               >
-                <Phone className="w-4 h-4 text-[#D8C19A] shrink-0" aria-hidden="true" />
+                <Phone className="w-4 h-4 text-[#C9CDD2] shrink-0" aria-hidden="true" />
                 <span className="font-mono tabular-nums tracking-wide">
                   {BUSINESS_INFO.primaryPhoneDisplay}
                 </span>

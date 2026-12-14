@@ -209,12 +209,12 @@ export function LiveChatWidget() {
               data-testid="chat-channel-menu"
               className="w-[272px] rounded-xl bg-[#171412] text-[#F8F4EC] border border-[#B8935A]/60 shadow-2xl overflow-hidden"
             >
-              <div className="px-4 py-3 bg-[#6E0F1F] border-b border-[#B8935A]/30 flex items-center justify-between">
+              <div className="px-4 py-3 bg-[#E31E24] border-b border-[#C9CDD2]/30 flex items-center justify-between">
                 <div>
                   <p className="font-display text-sm font-semibold text-white">
                     {BUSINESS_INFO.shortName}
                   </p>
-                  <p className="text-[11px] text-[#F8F4EC]/85">
+                  <p className="text-[11px] text-white/85">
                     Choose how you would like to reach us
                   </p>
                 </div>
@@ -222,7 +222,7 @@ export function LiveChatWidget() {
                   type="button"
                   onClick={() => setView('closed')}
                   aria-label="Close contact options"
-                  className="p-1.5 rounded-full text-[#F8F4EC]/80 hover:text-white hover:bg-black/20 cursor-pointer"
+                  className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-black/20 cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -235,19 +235,19 @@ export function LiveChatWidget() {
                   data-testid="chat-option-live"
                   className="w-full px-3 py-2.5 rounded-lg text-left hover:bg-white/10 transition-colors flex items-center gap-3 cursor-pointer"
                 >
-                  <span className="w-9 h-9 rounded-full bg-[#6E0F1F] border border-[#B8935A]/50 flex items-center justify-center shrink-0">
-                    <MessageSquareText className="w-4 h-4 text-[#D8C19A]" aria-hidden="true" />
+                  <span className="w-9 h-9 rounded-full bg-[#E31E24] border border-[#C9CDD2]/50 flex items-center justify-center shrink-0">
+                    <MessageSquareText className="w-4 h-4 text-white" aria-hidden="true" />
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="flex items-center gap-2 text-sm font-semibold text-white">
                       <span>Live chat</span>
                       {unreadCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#B8935A] text-[#171412] text-[10px] font-bold">
+                        <span className="px-1.5 py-0.5 rounded-full bg-[#C9CDD2] text-[#111111] text-[10px] font-bold">
                           {unreadCount} new
                         </span>
                       )}
                     </span>
-                    <span className="block text-xs text-[#F8F4EC]/70">
+                    <span className="block text-xs text-white/70">
                       Message our team right here
                     </span>
                   </span>
@@ -261,12 +261,12 @@ export function LiveChatWidget() {
                   data-testid="chat-option-whatsapp"
                   className="w-full px-3 py-2.5 rounded-lg text-left hover:bg-white/10 transition-colors flex items-center gap-3"
                 >
-                  <span className="w-9 h-9 rounded-full bg-[#171412] border border-[#B8935A]/50 flex items-center justify-center shrink-0">
-                    <MessageCircle className="w-4 h-4 text-[#D8C19A]" aria-hidden="true" />
+                  <span className="w-9 h-9 rounded-full bg-[#111111] border border-[#C9CDD2]/50 flex items-center justify-center shrink-0">
+                    <MessageCircle className="w-4 h-4 text-[#C9CDD2]" aria-hidden="true" />
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-semibold text-white">WhatsApp</span>
-                    <span className="block text-xs text-[#F8F4EC]/70 font-mono">
+                    <span className="block text-xs text-white/70 font-mono">
                       {BUSINESS_INFO.primaryPhoneDisplay}
                     </span>
                   </span>
@@ -278,23 +278,23 @@ export function LiveChatWidget() {
                   data-testid="chat-option-email"
                   className="w-full px-3 py-2.5 rounded-lg text-left hover:bg-white/10 transition-colors flex items-center gap-3"
                 >
-                  <span className="w-9 h-9 rounded-full bg-[#171412] border border-[#B8935A]/50 flex items-center justify-center shrink-0">
-                    <Mail className="w-4 h-4 text-[#D8C19A]" aria-hidden="true" />
+                  <span className="w-9 h-9 rounded-full bg-[#111111] border border-[#C9CDD2]/50 flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4 text-[#C9CDD2]" aria-hidden="true" />
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-semibold text-white">Email</span>
-                    <span className="block text-xs text-[#F8F4EC]/70 truncate">
+                    <span className="block text-xs text-white/70 truncate">
                       {BUSINESS_INFO.email}
                     </span>
                   </span>
                 </a>
               </div>
 
-              <div className="px-4 py-2.5 bg-black/30 border-t border-white/10 text-[11px] text-[#D8C19A] flex items-center gap-1.5">
+              <div className="px-4 py-2.5 bg-black/30 border-t border-white/10 text-[11px] text-[#C9CDD2] flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   Call:{' '}
-                  <a href="tel:+254719888245" className="underline hover:text-white">
+                  <a href={`tel:+${BUSINESS_INFO.primaryWhatsApp}`} className="underline hover:text-white">
                     {BUSINESS_INFO.primaryPhoneDisplay}
                   </a>
                 </span>
@@ -313,14 +313,14 @@ export function LiveChatWidget() {
               aria-haspopup="dialog"
               aria-label="Chat with us"
               data-testid="floating-chat-button"
-              className="relative inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[46px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-[#6E0F1F] text-[#F8F4EC] border border-[#B8935A] shadow-lg hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] transition-colors duration-200 cursor-pointer whitespace-nowrap"
+              className="relative inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[46px] px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-[#E31E24] text-white border border-[#C9CDD2] shadow-lg hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9CDD2] transition-colors duration-200 cursor-pointer whitespace-nowrap"
             >
-              <MessageSquareText className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-[#D8C19A] shrink-0" aria-hidden="true" />
+              <MessageSquareText className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-white shrink-0" aria-hidden="true" />
               <span className="text-xs sm:text-sm font-semibold">Chat with us</span>
               {unreadCount > 0 && (
                 <span
                   aria-label={`${unreadCount} unread messages`}
-                  className="absolute -top-1.5 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#B8935A] text-[#171412] text-[11px] font-bold flex items-center justify-center shadow"
+                  className="absolute -top-1.5 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#C9CDD2] text-[#111111] text-[11px] font-bold flex items-center justify-center shadow"
                 >
                   {unreadCount}
                 </span>
@@ -348,16 +348,16 @@ export function LiveChatWidget() {
           className="no-print fixed inset-x-0 z-50 flex flex-col bg-[#F8F4EC] text-[#171412] sm:inset-auto sm:top-auto sm:bottom-5 sm:right-5 sm:w-[396px] sm:max-w-[calc(100vw-2rem)] sm:h-[600px] sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-2xl sm:border sm:border-[#B8935A]/60 sm:shadow-2xl overflow-hidden"
         >
           {/* Chat Header */}
-          <div className="shrink-0 bg-[#171412] text-[#F8F4EC] border-b border-[#B8935A]/40 px-4 py-3.5">
+          <div className="shrink-0 bg-[#111111] text-white border-b border-[#C9CDD2]/30 px-4 py-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#B8935A] shrink-0" aria-hidden="true" />
+                  <span className="w-2 h-2 rounded-full bg-[#E31E24] shrink-0" aria-hidden="true" />
                   <h2 className="font-display text-base font-bold text-white truncate">
                     Victoria Butcheries Live Chat
                   </h2>
                 </div>
-                <p className="mt-1 text-xs text-[#F8F4EC]/80">
+                <p className="mt-1 text-xs text-white/80">
                   Our team will reply as soon as possible.
                 </p>
               </div>
@@ -367,13 +367,13 @@ export function LiveChatWidget() {
                 onClick={() => setView('closed')}
                 aria-label="Close live chat"
                 data-testid="live-chat-close"
-                className="p-2 -mr-1 -mt-1 rounded-full text-[#F8F4EC]/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                className="p-2 -mr-1 -mt-1 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[#D8C19A]">
+            <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[#C9CDD2]">
               <span className="inline-flex items-center gap-1.5 font-mono">
                 <Phone className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <a href="tel:+254719888245" className="hover:text-white underline-offset-2 hover:underline">
@@ -388,7 +388,7 @@ export function LiveChatWidget() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#F8F4EC]/85 hover:text-white underline underline-offset-2"
+                className="text-white/85 hover:text-white underline underline-offset-2"
               >
                 Switch to WhatsApp
               </a>
@@ -399,11 +399,11 @@ export function LiveChatWidget() {
           {!hasActiveConversation ? (
             <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col justify-between">
               <div>
-                <div className="rounded-xl bg-white border border-[#E5DCCD] p-3.5 shadow-xs">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6E0F1F]">
+                <div className="rounded-xl bg-white border border-[#E2E4E8] p-3.5 shadow-xs">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#E31E24]">
                     Before we start
                   </p>
-                  <p className="mt-1 text-[13px] text-[#171412] leading-relaxed">
+                  <p className="mt-1 text-[13px] text-[#111111] leading-relaxed">
                     Share your name and phone number so our butcher counter team knows who we are helping and can follow up if you step away.
                   </p>
                 </div>
@@ -417,7 +417,7 @@ export function LiveChatWidget() {
                   <div>
                     <label
                       htmlFor="live-chat-name"
-                      className="block text-xs font-semibold text-[#171412] mb-1"
+                      className="block text-xs font-semibold text-[#111111] mb-1"
                     >
                       Your Name
                     </label>
@@ -433,7 +433,7 @@ export function LiveChatWidget() {
                         }
                       }}
                       placeholder="e.g. Amina Wanjiku"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-[#D8CEBE] rounded-lg text-[#171412] placeholder:text-[#8C8378] focus:outline-none focus:border-[#6E0F1F]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white border border-[#D8CEBE] rounded-lg text-[#111111] placeholder:text-[#8C8378] focus:outline-none focus:border-[#E31E24]"
                     />
                     {formErrors.customerName && (
                       <p className="mt-1 text-xs font-medium text-[#B91C1C]" role="alert">
@@ -445,7 +445,7 @@ export function LiveChatWidget() {
                   <div>
                     <label
                       htmlFor="live-chat-phone"
-                      className="block text-xs font-semibold text-[#171412] mb-1"
+                      className="block text-xs font-semibold text-[#111111] mb-1"
                     >
                       Phone Number
                     </label>
@@ -461,7 +461,7 @@ export function LiveChatWidget() {
                         }
                       }}
                       placeholder="e.g. 0719 888 245"
-                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono bg-white border border-[#D8CEBE] rounded-lg text-[#171412] placeholder:text-[#8C8378] placeholder:font-sans focus:outline-none focus:border-[#6E0F1F]"
+                      className="w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono bg-white border border-[#D8CEBE] rounded-lg text-[#111111] placeholder:text-[#8C8378] placeholder:font-sans focus:outline-none focus:border-[#E31E24]"
                     />
                     {formErrors.customerPhone && (
                       <p className="mt-1 text-xs font-medium text-[#B91C1C]" role="alert">
@@ -474,7 +474,7 @@ export function LiveChatWidget() {
                     <div
                       role="alert"
                       data-testid="live-chat-setup-error"
-                      className="rounded-lg bg-[#6E0F1F]/10 border border-[#6E0F1F]/30 px-3.5 py-2.5 text-xs text-[#6E0F1F] leading-relaxed"
+                      className="rounded-lg bg-[#E31E24]/10 border border-[#E31E24]/30 px-3.5 py-2.5 text-xs text-[#E31E24] leading-relaxed"
                     >
                       <p className="font-semibold">{setupError}</p>
                       <div className="mt-2 flex flex-wrap gap-3 font-semibold">
@@ -497,7 +497,7 @@ export function LiveChatWidget() {
                     type="submit"
                     disabled={startingChat}
                     data-testid="live-chat-start-submit"
-                    className="w-full min-h-[46px] px-4 py-2.5 rounded-lg bg-[#6E0F1F] text-[#F8F4EC] border border-[#B8935A]/60 text-sm font-semibold hover:bg-[#540B17] disabled:opacity-60 transition-colors cursor-pointer"
+                    className="w-full min-h-[46px] px-4 py-2.5 rounded-lg bg-[#E31E24] text-white border border-[#C9CDD2]/60 text-sm font-semibold hover:bg-[#B3141B] disabled:opacity-60 transition-colors cursor-pointer"
                   >
                     {startingChat ? 'Starting chat...' : 'Start live chat'}
                   </button>
@@ -539,7 +539,7 @@ export function LiveChatWidget() {
                       data-testid={`chat-msg-${msg.senderRole}`}
                     >
                       {!isCustomer && (
-                        <span className="mb-1 ml-1 text-[11px] font-semibold text-[#6E0F1F]">
+                        <span className="mb-1 ml-1 text-[11px] font-semibold text-[#E31E24]">
                           {msg.senderName || BUSINESS_INFO.shortName}
                         </span>
                       )}
@@ -547,8 +547,8 @@ export function LiveChatWidget() {
                       <div
                         className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap shadow-2xs ${
                           isCustomer
-                            ? 'bg-[#6E0F1F] text-[#F8F4EC] rounded-br-sm'
-                            : 'bg-white text-[#171412] border border-[#E5DCCD] rounded-bl-sm'
+                            ? 'bg-[#E31E24] text-white rounded-br-sm'
+                            : 'bg-white text-[#111111] border border-[#E2E4E8] rounded-bl-sm'
                         }`}
                       >
                         {msg.text}
@@ -566,7 +566,7 @@ export function LiveChatWidget() {
 
                         {isCustomer && msg.deliveryStatus === 'sent' && (
                           <span className="inline-flex items-center gap-0.5 text-[#4A433B]">
-                            <Check className="w-3 h-3 text-[#B8935A]" aria-hidden="true" />
+                            <Check className="w-3 h-3 text-[#C9CDD2]" aria-hidden="true" />
                             <span>Sent</span>
                           </span>
                         )}
@@ -599,7 +599,7 @@ export function LiveChatWidget() {
               {/* Keyboard-Safe Bottom Composer */}
               <form
                 onSubmit={handleSendSubmit}
-                className="shrink-0 bg-white border-t border-[#E5DCCD] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                className="shrink-0 bg-white border-t border-[#E2E4E8] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
                 data-testid="live-chat-composer"
               >
                 {composerError && (
@@ -629,7 +629,7 @@ export function LiveChatWidget() {
                       }}
                       onKeyDown={handleComposerKeyDown}
                       placeholder="Write a message..."
-                      className="w-full min-h-[44px] max-h-[112px] px-3.5 py-2.5 text-sm bg-[#F8F4EC] border border-[#D8CEBE] rounded-xl text-[#171412] placeholder:text-[#7A7166] resize-none focus:outline-none focus:border-[#6E0F1F]"
+                      className="w-full min-h-[44px] max-h-[112px] px-3.5 py-2.5 text-sm bg-[#F7F8FA] border border-[#D8CEBE] rounded-xl text-[#111111] placeholder:text-[#7A7166] resize-none focus:outline-none focus:border-[#E31E24]"
                     />
                   </div>
 
@@ -638,7 +638,7 @@ export function LiveChatWidget() {
                     disabled={draftMessage.trim().length === 0 || cooldownRemainingMs > 0}
                     aria-label="Send message"
                     data-testid="live-chat-send"
-                    className="shrink-0 min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-[#6E0F1F] text-[#F8F4EC] border border-[#B8935A]/60 hover:bg-[#540B17] disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer"
+                    className="shrink-0 min-h-[44px] min-w-[44px] px-3.5 rounded-xl bg-[#E31E24] text-white border border-[#C9CDD2]/60 hover:bg-[#B3141B] disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5 text-sm font-semibold transition-colors cursor-pointer"
                   >
                     <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="sr-only sm:not-sr-only">
