@@ -116,7 +116,7 @@ export function CartCheckoutDrawer({
       />
 
       {/* Drawer Panel */}
-      <div className="w-full max-w-xl bg-white h-full flex flex-col shadow-2xl overflow-hidden border-l border-[#E5DCCD]">
+      <div className="w-full max-w-2xl bg-white h-full flex flex-col shadow-2xl overflow-hidden border-l border-[#E5DCCD]">
         {/* Drawer Header */}
         <div className="px-6 py-4 border-b border-[#E5DCCD] flex items-center justify-between gap-4 bg-[#F8F4EC]">
           <div>
@@ -289,108 +289,77 @@ export function CartCheckoutDrawer({
                   </div>
                 </fieldset>
 
-                <div>
-                  <label htmlFor="checkout-name" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Full Name or Business Name
-                  </label>
-                  <input
-                    id="checkout-name"
-                    type="text"
-                    required
-                    maxLength={100}
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="e.g. Faith Wambui or Savanna Hotel"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.customerName && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.customerName}
-                    </p>
-                  )}
-                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  {/* Full Name */}
+                  <div>
+                    <label htmlFor="checkout-name" className="block text-xs font-semibold text-[#171412] mb-1">
+                      Full Name or Business Name
+                    </label>
+                    <input
+                      id="checkout-name"
+                      type="text"
+                      required
+                      maxLength={100}
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="e.g. Faith Wambui or Savanna Hotel"
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                    />
+                    {errors.customerName && (
+                      <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                        {errors.customerName}
+                      </p>
+                    )}
+                  </div>
 
-                <div>
-                  <label htmlFor="checkout-phone" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Phone / WhatsApp Number
-                  </label>
-                  <input
-                    id="checkout-phone"
-                    type="tel"
-                    required
-                    maxLength={24}
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="e.g. 0712 345 678 or 0115 593 115"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.customerPhone && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.customerPhone}
-                    </p>
-                  )}
-                </div>
+                  {/* Phone / WhatsApp Number */}
+                  <div>
+                    <label htmlFor="checkout-phone" className="block text-xs font-semibold text-[#171412] mb-1">
+                      Phone / WhatsApp Number
+                    </label>
+                    <input
+                      id="checkout-phone"
+                      type="tel"
+                      inputMode="tel"
+                      required
+                      maxLength={24}
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="e.g. 0712 345 678 or 0115 593 115"
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                    />
+                    {errors.customerPhone && (
+                      <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                        {errors.customerPhone}
+                      </p>
+                    )}
+                  </div>
 
-                <div>
-                  <label htmlFor="checkout-zone" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Region in Kenya
-                  </label>
-                  <select
-                    id="checkout-zone"
-                    value={deliveryZone}
-                    onChange={(e) => setDeliveryZone(e.target.value)}
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  >
-                    {DELIVERY_ZONES.map((zone) => (
-                      <option key={zone} value={zone}>
-                        {zone}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.deliveryZone && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.deliveryZone}
-                    </p>
-                  )}
-                </div>
+                  {/* Region in Kenya */}
+                  <div>
+                    <label htmlFor="checkout-zone" className="block text-xs font-semibold text-[#171412] mb-1">
+                      Region in Kenya
+                    </label>
+                    <select
+                      id="checkout-zone"
+                      value={deliveryZone}
+                      onChange={(e) => setDeliveryZone(e.target.value)}
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                    >
+                      {DELIVERY_ZONES.map((zone) => (
+                        <option key={zone} value={zone}>
+                          {zone}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.deliveryZone && (
+                      <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                        {errors.deliveryZone}
+                      </p>
+                    )}
+                  </div>
 
-                <div>
-                  <label htmlFor="checkout-address" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Town, Estate, Building &amp; Landmark
-                  </label>
-                  <input
-                    id="checkout-address"
-                    type="text"
-                    required
-                    maxLength={200}
-                    value={deliveryAddress}
-                    onChange={(e) => setDeliveryAddress(e.target.value)}
-                    placeholder="e.g. Nakuru, Milimani Rd, Cedar Court House 8B"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                  {errors.deliveryAddress && (
-                    <p className="mt-1 text-xs text-[#991B1B]" role="alert">
-                      {errors.deliveryAddress}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="checkout-instructions" className="block text-xs font-semibold text-[#171412] mb-1">
-                    Pin / Drop-off Instructions (optional)
-                  </label>
-                  <input
-                    id="checkout-instructions"
-                    type="text"
-                    maxLength={240}
-                    value={deliveryInstructions}
-                    onChange={(e) => setDeliveryInstructions(e.target.value)}
-                    placeholder="e.g. Call rider at gate, kitchen receiving entrance"
-                    className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* Preferred Delivery Date */}
                   <div>
                     <label htmlFor="checkout-date" className="block text-xs font-semibold text-[#171412] mb-1">
                       Preferred Delivery Date
@@ -410,7 +379,46 @@ export function CartCheckoutDrawer({
                     )}
                   </div>
 
-                  <div>
+                  {/* Town, Estate & Landmark - Spans 2 columns on desktop */}
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-address" className="block text-xs font-semibold text-[#171412] mb-1">
+                      Town, Estate, Building &amp; Landmark
+                    </label>
+                    <input
+                      id="checkout-address"
+                      type="text"
+                      required
+                      maxLength={200}
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder="e.g. Nakuru, Milimani Rd, Cedar Court House 8B"
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                    />
+                    {errors.deliveryAddress && (
+                      <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                        {errors.deliveryAddress}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Instructions - Spans 2 columns on desktop */}
+                  <div className="sm:col-span-2">
+                    <label htmlFor="checkout-instructions" className="block text-xs font-semibold text-[#171412] mb-1">
+                      Pin / Drop-off Instructions (optional)
+                    </label>
+                    <input
+                      id="checkout-instructions"
+                      type="text"
+                      maxLength={240}
+                      value={deliveryInstructions}
+                      onChange={(e) => setDeliveryInstructions(e.target.value)}
+                      placeholder="e.g. Call rider at gate, kitchen receiving entrance"
+                      className="w-full min-h-[44px] px-3.5 py-2 text-sm border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                    />
+                  </div>
+
+                  {/* Delivery Time Slot - Spans 2 columns or 1 */}
+                  <div className="sm:col-span-2">
                     <label htmlFor="checkout-slot" className="block text-xs font-semibold text-[#171412] mb-1">
                       Delivery Time Slot
                     </label>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminDashboard } from './components/AdminDashboard';
+import { BackToTopButton } from './components/BackToTopButton';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { ClientOrderPanel } from './components/ClientOrderPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -180,6 +181,8 @@ export function App() {
         <Footer onNavigate={navigate} />
 
         <MobileStorefrontBottomBar onOrderNow={() => navigate('store', 'products')} />
+
+        <BackToTopButton />
 
         <LiveChatWidget />
 

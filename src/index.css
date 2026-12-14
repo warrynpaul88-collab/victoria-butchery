@@ -19,6 +19,14 @@
     scroll-behavior: smooth;
     color: #171412;
     background-color: #F8F4EC;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
   }
 
   h1, h2, .font-display {
@@ -28,6 +36,49 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Accessible tap targets for all clickable controls */
+  button, a, input, select, textarea {
+    touch-action: manipulation;
+  }
+}
+
+/* Fluid Typography Utilities with clamp() */
+.fluid-hero-title {
+  font-size: clamp(1.85rem, 5.5vw, 3.75rem);
+  line-height: 1.08;
+}
+
+.fluid-section-title {
+  font-size: clamp(1.5rem, 3.5vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.fluid-card-title {
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  line-height: 1.25;
+}
+
+.fluid-body-lead {
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  line-height: 1.55;
+}
+
+/* Unified 1200px max-width container with 24px desktop and 16px mobile gutters */
+.site-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 640px) {
+  .site-container {
+    padding-left: 24px;
+    padding-right: 24px;
   }
 }
 

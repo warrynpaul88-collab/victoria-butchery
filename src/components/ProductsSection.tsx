@@ -246,8 +246,8 @@ export function ProductsSection({
         </svg>
       </div>
 
-      {/* Main Products Content */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-12 sm:pb-16 lg:pt-16 lg:pb-20">
+      {/* Main Products Content: 1200px max-width container */}
+      <div className="relative z-10 w-full site-container py-10 sm:py-14 lg:py-16">
         <ScrollReveal>
           <div className="flex flex-col items-center text-center max-w-2xl mx-auto">
             <div className="inline-flex items-center gap-3">
@@ -260,18 +260,18 @@ export function ProductsSection({
 
             <h2
               id="products-heading"
-              className="mt-2.5 font-display text-3xl sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight"
+              className="mt-2.5 font-display text-[clamp(1.65rem,4vw,2.75rem)] font-bold text-white tracking-tight leading-tight"
             >
               Fresh Cuts
             </h2>
 
-            <p className="mt-2.5 text-sm sm:text-base text-[#F8F4EC]/75 leading-relaxed max-w-xl">
+            <p className="mt-2.5 text-base sm:text-lg text-[#F8F4EC]/85 leading-relaxed max-w-xl">
               Select a category below and choose your preferred cut, exact weight in kilograms, and butcher preparation notes.
             </p>
 
             {/* Centered Pill-Shaped Category Filter Tabs */}
             <div
-              className="mt-7 flex flex-wrap items-center justify-center gap-2 w-full"
+              className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-2 w-full"
               role="tablist"
               aria-label="Filter meat products by category"
             >
@@ -284,7 +284,7 @@ export function ProductsSection({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveFilter(tab)}
-                    className={`min-h-[40px] px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] ${
+                    className={`min-h-[44px] px-5 py-2 rounded-full text-sm font-semibold transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B8935A] ${
                       isActive
                         ? 'bg-[#B8935A] text-[#171412] border-[#B8935A]'
                         : 'bg-[#211C19]/85 text-[#F8F4EC]/85 border-[#B8935A]/35 hover:border-[#B8935A] hover:text-white'
@@ -298,9 +298,9 @@ export function ProductsSection({
           </div>
         </ScrollReveal>
 
-        {/* Responsive Card Grid: 4 columns on wide screens, 2 on smaller screens, 1 on phones */}
+        {/* Responsive Card Grid: 4 columns on desktop (>=1024px), 2 on tablets (>=640px), 1 or 2 on phones */}
         <div
-          className="mt-10 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 lg:gap-6 w-full"
+          className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 w-full"
           data-testid="products-grid"
         >
           {visibleCategories.map((category, idx) => {
@@ -312,7 +312,7 @@ export function ProductsSection({
               <ScrollReveal key={category} delayMs={idx * 55} className="min-w-0">
                 <article
                   data-testid={`product-category-card-${category.toLowerCase()}`}
-                  className="product-card-shell group relative h-[430px] sm:h-[460px] w-full min-w-0 rounded-lg overflow-hidden border border-[#B8935A]/45 hover:border-[#B8935A] bg-[#171412] shadow-[0_18px_36px_-18px_rgba(0,0,0,0.85)] transition-colors duration-300"
+                  className="product-card-shell group relative h-[420px] sm:h-[450px] lg:h-[460px] w-full min-w-0 rounded-lg overflow-hidden border border-[#B8935A]/45 hover:border-[#B8935A] bg-[#171412] shadow-[0_18px_36px_-18px_rgba(0,0,0,0.85)] transition-colors duration-300"
                 >
                   {/* Full-Bleed Tall Background Image */}
                   <img

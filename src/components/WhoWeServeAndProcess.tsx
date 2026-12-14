@@ -220,11 +220,11 @@ export function WhoWeServeAndProcess({
 
   return (
     <>
-      {/* Who We Serve — Compact Single-Screen Tabbed Showcase */}
+      {/* Who We Serve — Compact Tabbed Showcase */}
       <section
         id="who-we-serve"
         aria-labelledby="who-we-serve-heading"
-        className="scroll-mt-20 relative overflow-hidden who-we-serve-dark-bg text-white py-6 sm:py-10 lg:py-12"
+        className="scroll-mt-20 relative overflow-hidden who-we-serve-dark-bg text-white py-8 sm:py-12 lg:py-16"
       >
         {/* Faint Gold Line Art strictly in outer margins on wide screens, hidden on phones */}
         <div
@@ -284,7 +284,7 @@ export function WhoWeServeAndProcess({
           </svg>
         </div>
 
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative z-10 w-full site-container">
           {/* Compact Centered Header + Pill Tabs */}
           <div className="text-center">
             <div className="inline-flex items-center gap-2.5">
@@ -297,7 +297,7 @@ export function WhoWeServeAndProcess({
 
             <h2
               id="who-we-serve-heading"
-              className="mt-1.5 sm:mt-2 font-display text-[22px] sm:text-3xl lg:text-[38px] font-bold text-white leading-[1.15] tracking-tight"
+              className="mt-1.5 sm:mt-2 font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-bold text-white leading-tight tracking-tight"
             >
               From Home Kitchens to Business Counters
             </h2>
@@ -496,22 +496,22 @@ export function WhoWeServeAndProcess({
       {/* How It Works */}
       <section
         id="how-it-works"
-        className="scroll-mt-20 bg-[#171412] text-[#F8F4EC] border-t border-[#B8935A]/25 py-16 lg:py-22"
+        className="scroll-mt-20 bg-[#171412] text-[#F8F4EC] border-t border-[#B8935A]/25 py-10 sm:py-14 lg:py-18"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full site-container">
           <ScrollReveal>
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#B8935A]/30">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[#B8935A]/30">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-2.5 mb-2">
                   <span className="h-px w-6 bg-[#B8935A]" aria-hidden="true" />
-                  <p className="text-xs font-semibold tracking-wider text-[#D8C19A]">
+                  <p className="text-xs font-semibold tracking-wider text-[#D8C19A] uppercase">
                     Simple Three-Step Fulfilment
                   </p>
                 </div>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold text-white">
+                <h2 className="font-display text-[clamp(1.5rem,3.5vw,2.5rem)] font-bold text-white tracking-tight leading-tight">
                   How It Works
                 </h2>
-                <p className="mt-2.5 text-sm sm:text-base text-[#F8F4EC]/75 leading-relaxed">
+                <p className="mt-2.5 text-base sm:text-lg text-[#F8F4EC]/85 leading-relaxed">
                   From selecting your cuts to doorstep delivery across different parts of Kenya, every order is confirmed directly by phone before dispatch.
                 </p>
               </div>
