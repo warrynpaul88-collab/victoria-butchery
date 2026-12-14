@@ -65,21 +65,14 @@
   line-height: 1.55;
 }
 
-/* Unified 1200px max-width container with 24px desktop and 16px mobile gutters */
+/* Unified 1280px max-width container with fluid side padding for ultrawide and zoom resilience */
 .site-container {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1280px;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
-}
-
-@media (min-width: 640px) {
-  .site-container {
-    padding-left: 24px;
-    padding-right: 24px;
-  }
+  padding-left: clamp(1rem, 2.5vw, 2.5rem);
+  padding-right: clamp(1rem, 2.5vw, 2.5rem);
 }
 
 /* Subtle compositor-only scroll reveal */

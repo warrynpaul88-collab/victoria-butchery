@@ -9,8 +9,8 @@ interface HeroSectionProps {
 export function HeroSection({ onOrderNow }: HeroSectionProps) {
   return (
     <div id="top">
-      {/* Full-Width Hero: fits within one screen on desktop, and keeps title/line/button above fold on phones */}
-      <section className="relative overflow-hidden bg-[#171412] min-h-[calc(100svh-4rem)] lg:min-h-[560px] lg:h-[calc(100vh-4rem)] lg:max-h-[760px] flex items-center">
+      {/* Full-Width Hero: fluid height fitting short laptops (720px) and ultrawide monitors */}
+      <section className="relative overflow-hidden bg-[#171412] min-h-[68svh] lg:min-h-[580px] lg:h-[calc(100vh-4rem)] lg:max-h-[820px] flex items-center">
         <img
           src={SITE_IMAGES.hero}
           alt="Fresh marbled beef steaks and butcher cuts prepared at Victoria Butcheries Limited"

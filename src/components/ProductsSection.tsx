@@ -298,9 +298,10 @@ export function ProductsSection({
           </div>
         </ScrollReveal>
 
-        {/* Responsive Card Grid: 4 columns on desktop (>=1024px), 2 on tablets (>=640px), 1 or 2 on phones */}
+        {/* Fluid CSS Grid: auto-fit with minmax() wrapping gracefully from mobile to 2560px+ ultrawide */}
         <div
-          className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 w-full"
+          className="mt-8 sm:mt-10 grid gap-5 lg:gap-6 w-full"
+          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))' }}
           data-testid="products-grid"
         >
           {visibleCategories.map((category, idx) => {
