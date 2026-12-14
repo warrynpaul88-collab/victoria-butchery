@@ -6,7 +6,7 @@ interface FooterProps {
 
 export function Footer({ onNavigate }: FooterProps) {
   return (
-    <footer className="bg-[#171412] text-[#F8F4EC] border-t border-[#B8935A]/35">
+    <footer id="contact" className="scroll-mt-20 bg-[#171412] text-[#F8F4EC] border-t border-[#B8935A]/35">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#B8935A]/20">
           <div className="md:col-span-5">

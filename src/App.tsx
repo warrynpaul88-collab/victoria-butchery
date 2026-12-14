@@ -7,6 +7,7 @@ import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { LiveChatWidget } from './components/LiveChatWidget';
+import { MobileStorefrontBottomBar } from './components/MobileStorefrontBottomBar';
 import { OrderCategoryPanel } from './components/OrderCategoryPanel';
 import { OrderSlipModal } from './components/OrderSlipModal';
 import { ProductsSection } from './components/ProductsSection';
@@ -164,7 +165,7 @@ export function App() {
           onOpenCart={() => setCartOpen(true)}
         />
 
-        <main className="flex-1">
+        <main className="flex-1 pb-16 sm:pb-0">
           <HeroSection onOrderNow={() => navigate('store', 'products')} />
           <ProductsSection
             products={visibleProducts}
@@ -177,6 +178,8 @@ export function App() {
         </main>
 
         <Footer onNavigate={navigate} />
+
+        <MobileStorefrontBottomBar onOrderNow={() => navigate('store', 'products')} />
 
         <LiveChatWidget />
 

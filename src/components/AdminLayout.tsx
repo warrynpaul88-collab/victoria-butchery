@@ -1,11 +1,14 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
+  Calendar,
+  ChevronDown,
   ExternalLink,
   LayoutDashboard,
   LogOut,
   MessageSquareText,
   Package,
   ShoppingBag,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { BUSINESS_INFO } from '../lib/butcheryLogic';
@@ -37,11 +40,20 @@ const NAV_ITEMS: {
 
 const SECTION_TITLES: Record<AdminSection, string> = {
   dashboard: 'Dashboard',
-  orders: 'Orders',
-  messages: 'Messages',
-  customers: 'Customers',
-  products: 'Products',
+  orders: 'Orders Workspace',
+  messages: 'Live Messages',
+  customers: 'Customer Directory',
+  products: 'Products & Cuts',
 };
+
+function formatAdminDisplayName(email: string | null): string {
+  if (!email) return 'Admin Staff';
+  const prefix = email.split('@')[0];
+  // Convert dot or underscore or hyphen to spaces and capitalize
+  return prefix
+    .replace(/[._-]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 export function AdminLayout({
   activeSection,
@@ -53,33 +65,47 @@ export function AdminLayout({
   onSignOut,
   children,
 }: AdminLayoutProps) {
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
   const getBadgeCount = (id: AdminSection): number => {
     if (id === 'orders') return newOrdersCount;
     if (id === 'messages') return unreadMessagesCount;
     return 0;
   };
 
+  const adminDisplayName = formatAdminDisplayName(adminEmail);
+  const todayFormatted = new Date().toLocaleDateString('en-KE', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   return (
     <div
       className="min-h-screen bg-[#F8F4EC] text-[#171412] flex flex-col lg:flex-row"
       data-testid="admin-shell"
     >
-      {/* Desktop Left Sidebar */}
+      {/* Desktop Left Charcoal Sidebar (#171412) with Gold Icons & Victoria Butcheries Logo */}
       <aside
         aria-label="Admin Navigation"
         className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-[#171412] text-[#F8F4EC] border-r border-[#B8935A]/25 z-30"
       >
-        {/* Brand Block */}
+        {/* Brand Block with Gold Line */}
         <div className="px-6 py-5 border-b border-white/10">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D8C19A]">
-            Admin Panel
-          </p>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#B8935A]" aria-hidden="true" />
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D8C19A]">
+              Operations Portal
+            </p>
+          </div>
           <p className="mt-1 font-display text-xl font-bold text-white tracking-tight">
             {BUSINESS_INFO.shortName}
           </p>
+          <div className="mt-1 h-0.5 w-10 bg-[#B8935A] rounded-full" aria-hidden="true" />
         </div>
 
-        {/* Navigation Links */}
+        {/* Navigation Links with Gold Icons & Badges */}
         <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -92,7 +118,7 @@ export function AdminLayout({
                 onClick={() => onSelectSection(item.id)}
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`admin-nav-${item.id}`}
-                className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-lg text-sm font-semibold flex items-center justify-between gap-2 transition-all cursor-pointer ${
                   isActive
                     ? 'bg-[#6E0F1F] text-white shadow-sm ring-1 ring-[#B8935A]/45'
                     : 'text-[#D8CEC0] hover:bg-white/5 hover:text-white'
@@ -100,8 +126,8 @@ export function AdminLayout({
               >
                 <span className="flex items-center gap-3 min-w-0">
                   <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-[#D8C19A]' : 'text-[#A89E92]'
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? 'text-[#D8C19A]' : 'text-[#B8935A]'
                     }`}
                     aria-hidden="true"
                   />
@@ -124,19 +150,8 @@ export function AdminLayout({
           })}
         </nav>
 
-        {/* Sidebar Footer: Account, Storefront Link, Sign Out */}
-        <div className="px-4 py-4 border-t border-white/10 space-y-2.5 bg-[#12100E]">
-          {adminEmail && (
-            <div className="px-2">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-[#A89E92]">
-                Signed in
-              </p>
-              <p className="text-xs font-medium text-[#F8F4EC] truncate mt-0.5">
-                {adminEmail}
-              </p>
-            </div>
-          )}
-
+        {/* Sidebar Footer: Quick View Storefront & Sign Out */}
+        <div className="px-4 py-4 border-t border-white/10 space-y-2 bg-[#12100E]">
           <button
             type="button"
             onClick={onBackToStore}
@@ -152,7 +167,7 @@ export function AdminLayout({
             data-testid="admin-signout-desktop"
             className="w-full min-h-[40px] px-3 py-2 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#6E0F1F] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+            <LogOut className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -177,7 +192,7 @@ export function AdminLayout({
               aria-label="View public storefront"
               className="w-9 h-9 rounded-md border border-white/15 inline-flex items-center justify-center text-[#F8F4EC] hover:bg-white/10 cursor-pointer"
             >
-              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              <ExternalLink className="w-4 h-4 text-[#D8C19A]" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -185,7 +200,7 @@ export function AdminLayout({
               data-testid="admin-signout-mobile"
               className="min-h-[36px] px-3 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#6E0F1F] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <LogOut className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
               <span>Sign Out</span>
             </button>
           </div>
@@ -193,11 +208,116 @@ export function AdminLayout({
       </header>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 min-w-0 lg:pl-64 pb-24 lg:pb-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="flex-1 min-w-0 lg:pl-64 flex flex-col">
+        {/* "Today" Header with Admin Name and Logout Menu (Desktop & Tablet) */}
+        <header className="hidden lg:flex sticky top-0 z-20 bg-[#F8F4EC]/95 backdrop-blur-md border-b border-[#E5DCCD] px-8 h-16 items-center justify-between gap-4">
+          {/* Today Date Indicator */}
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-white border border-[#E5DCCD] flex items-center justify-center text-[#6E0F1F] shadow-xs">
+              <Calendar className="w-4 h-4 text-[#B8935A]" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#756A5F] leading-none">
+                Today
+              </p>
+              <p className="font-display text-sm font-bold text-[#171412] mt-0.5">
+                {todayFormatted}
+              </p>
+            </div>
+          </div>
+
+          {/* Admin Profile & Logout Dropdown Menu */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              aria-expanded={profileMenuOpen}
+              aria-label="Admin profile and logout menu"
+              data-testid="admin-profile-menu-button"
+              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white border border-[#E5DCCD] hover:border-[#B8935A] shadow-xs transition-colors cursor-pointer text-left"
+            >
+              <div className="w-7 h-7 rounded-full bg-[#6E0F1F] text-white flex items-center justify-center text-xs font-bold uppercase">
+                {adminDisplayName.slice(0, 2)}
+              </div>
+              <div className="text-left hidden sm:block">
+                <p className="text-xs font-bold text-[#171412] leading-tight">
+                  {adminDisplayName}
+                </p>
+                <p className="text-[10px] text-[#756A5F] font-mono truncate max-w-[140px]">
+                  {adminEmail || 'admin'}
+                </p>
+              </div>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[#756A5F] transition-transform ${
+                  profileMenuOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {/* Profile Dropdown Menu */}
+            {profileMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-20"
+                  onClick={() => setProfileMenuOpen(false)}
+                  aria-hidden="true"
+                />
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-[#E5DCCD] shadow-lg py-1.5 z-30 divide-y divide-[#EFE8DC] animate-in fade-in zoom-in-95 duration-150"
+                >
+                  <div className="px-3.5 py-2.5">
+                    <p className="text-[11px] font-semibold text-[#171412] flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
+                      <span>Approved Admin Session</span>
+                    </p>
+                    <p className="text-[10px] text-[#756A5F] font-mono mt-0.5 truncate">
+                      {adminEmail}
+                    </p>
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        onBackToStore();
+                      }}
+                      className="w-full px-3.5 py-2 text-xs font-medium text-[#171412] hover:bg-[#F8F4EC] flex items-center gap-2 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#B8935A]" aria-hidden="true" />
+                      <span>View Storefront</span>
+                    </button>
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        void onSignOut();
+                      }}
+                      data-testid="admin-logout-menuitem"
+                      className="w-full px-3.5 py-2 text-xs font-semibold text-[#991B1B] hover:bg-[#FEF2F2] flex items-center gap-2 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* Main Content Area: pb-28 ensures mobile bottom nav never covers content */}
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-28 lg:pb-12">
           {children}
-        </div>
-      </main>
+        </main>
+      </div>
 
       {/* Mobile Bottom Navigation Bar (Charcoal, <= 64px height, >= 44px touch targets) */}
       <nav
@@ -224,7 +344,7 @@ export function AdminLayout({
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-[#D8C19A]' : 'text-[#A89E92]'
+                    isActive ? 'text-[#D8C19A]' : 'text-[#B8935A]'
                   }`}
                   aria-hidden="true"
                 />

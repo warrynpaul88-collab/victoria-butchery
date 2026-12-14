@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
   AlertCircle,
-  Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
-  Eye,
-  Filter,
   Loader2,
-  MapPin,
   MessageCircle,
   MessageSquareText,
   Package,
@@ -16,6 +12,7 @@ import {
   PhoneCall,
   Search,
   ShoppingBag,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -85,26 +82,50 @@ const UPCOMING_STAGE_COPY: Record<
   }
 > = {
   orders: {
-    eyebrow: 'Upcoming · Stages 3 & 4',
+    eyebrow: 'Operations Workspace',
     title: 'Orders Workspace',
     description:
-      'Searchable, filterable orders with batch actions and full order management will be polished in Stage 3.',
+      'Searchable, filterable orders with batch actions and full order management.',
     icon: ShoppingBag,
   },
   customers: {
-    eyebrow: 'Upcoming · Stage 6',
+    eyebrow: 'Operations Directory',
     title: 'Customers Directory',
     description:
-      'Customers grouped automatically by phone number with total order count, client type, and expandable order history will be built in Stage 6.',
+      'Customers grouped automatically by phone number with total order count, client type, and expandable order history.',
     icon: Users,
   },
   products: {
-    eyebrow: 'Upcoming · Stage 7',
+    eyebrow: 'Catalog Management',
     title: 'Products & Cuts Management',
     description:
-      'Add, edit, hide, and show beef, goat, chicken, and pork cuts with zero prices—synced live to the public storefront—will be built in Stage 7.',
+      'Add, edit, hide, and show beef, goat, chicken, and pork cuts with zero prices—synced live to the public storefront.',
     icon: Package,
   },
+};
+
+function formatRelativeTime(dateInput: string | Date | number): string {
+  const date = new Date(dateInput);
+  if (isNaN(date.getTime())) return 'Recently';
+  const now = new Date();
+  const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString('en-KE', { month: 'short', day: 'numeric' });
+}
+
+const STATUS_LEFT_BORDER: Record<OrderStatus, string> = {
+  New: 'border-l-4 border-l-blue-600',
+  Called: 'border-l-4 border-l-amber-500',
+  Confirmed: 'border-l-4 border-l-purple-600',
+  Delivered: 'border-l-4 border-l-emerald-600',
+  Cancelled: 'border-l-4 border-l-stone-400',
 };
 
 export function AdminDashboard({
@@ -131,6 +152,7 @@ export function AdminDashboard({
   const [dashboardStatusFilter, setDashboardStatusFilter] = useState<OrderStatus | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [actionInProgressOrderId, setActionInProgressOrderId] = useState<string | null>(null);
 
   const adminChats = useAdminChats({
     isFirebaseAdmin,
@@ -150,14 +172,14 @@ export function AdminDashboard({
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   }, []);
 
-  // 5 KPI counts calculated in memory (Zero additional Firestore read cost)
+  // 5 KPI counts calculated in memory
   const newOrdersCount = useMemo(
     () => orders.filter((o) => o.status === 'New').length,
     [orders]
   );
 
-  const toCallCount = useMemo(
-    () => orders.filter((o) => o.status === 'New').length,
+  const calledOrdersCount = useMemo(
+    () => orders.filter((o) => o.status === 'Called').length,
     [orders]
   );
 
@@ -174,7 +196,12 @@ export function AdminDashboard({
     }).length;
   }, [orders, todayIso]);
 
-  // Latest Orders list (newest first, filtered by status & search)
+  // Needs Attention orders (orders still marked New or Called)
+  const needsAttentionOrders = useMemo(() => {
+    return orders.filter((o) => o.status === 'New' || o.status === 'Called');
+  }, [orders]);
+
+  // Latest Orders list (filtered by status & search)
   const filteredLatestOrders = useMemo(() => {
     return orders.filter((order) => {
       if (dashboardStatusFilter !== 'All' && order.status !== dashboardStatusFilter) {
@@ -197,22 +224,37 @@ export function AdminDashboard({
     onNotify('Signed out of Victoria Butcheries Admin.');
   };
 
-  const handleKpiCardClick = (target: 'new' | 'to_call' | 'confirmed' | 'delivered' | 'messages') => {
+  const handleKpiCardClick = (target: 'new' | 'called' | 'confirmed' | 'delivered' | 'messages') => {
     if (target === 'messages') {
       setActiveSection('messages');
       return;
     }
-    if (target === 'new' || target === 'to_call') {
-      setDashboardStatusFilter('New');
+    if (target === 'new') {
+      setDashboardStatusFilter((prev) => (prev === 'New' ? 'All' : 'New'));
+    } else if (target === 'called') {
+      setDashboardStatusFilter((prev) => (prev === 'Called' ? 'All' : 'Called'));
     } else if (target === 'confirmed') {
-      setDashboardStatusFilter('Confirmed');
+      setDashboardStatusFilter((prev) => (prev === 'Confirmed' ? 'All' : 'Confirmed'));
     } else if (target === 'delivered') {
-      setDashboardStatusFilter('Delivered');
+      setDashboardStatusFilter((prev) => (prev === 'Delivered' ? 'All' : 'Delivered'));
     }
-    // Scroll smoothly to orders section
+
     const ordersEl = document.getElementById('dashboard-latest-orders');
     if (ordersEl) {
       ordersEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleQuickMarkCalled = async (e: React.MouseEvent, order: Order) => {
+    e.stopPropagation();
+    setActionInProgressOrderId(order.id);
+    try {
+      await onUpdateOrderStatus(order.id, 'Called');
+      onNotify(`Order ${order.orderNumber} marked as Called.`);
+    } catch {
+      onNotify(`Failed to update order ${order.orderNumber}.`);
+    } finally {
+      setActionInProgressOrderId(null);
     }
   };
 
@@ -290,27 +332,6 @@ export function AdminDashboard({
       ) : activeSection === 'dashboard' ? (
         /* SECTION 1: DASHBOARD */
         <div className="space-y-6" data-testid="admin-section-dashboard">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E0F1F]">
-                  Victoria Butcheries · Operations
-                </p>
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#171412] mt-0.5">
-                Dashboard Overview
-              </h1>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[#6B6157]">
-                Today: <strong className="text-[#171412]">{new Date().toLocaleDateString('en-KE', { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
-              </span>
-            </div>
-          </div>
-
           {/* Firestore Error Alert */}
           {ordersError && (
             <div
@@ -322,24 +343,152 @@ export function AdminDashboard({
             </div>
           )}
 
-          {/* 5 Clickable KPI Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {/* 1. New Orders */}
+          {/* 1. "NEEDS ATTENTION" STRIP (Orders still marked New or Called) */}
+          <div
+            data-testid="admin-needs-attention-strip"
+            className="rounded-xl bg-white border border-[#E5DCCD] shadow-xs overflow-hidden"
+          >
+            <div className="px-4 sm:px-6 py-3.5 bg-[#FAF7F2] border-b border-[#EFE8DC] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center shrink-0">
+                  <PhoneCall className="w-3.5 h-3.5" aria-hidden="true" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-bold text-[#171412]">
+                      Needs Attention
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#6E0F1F] text-white">
+                      {needsAttentionOrders.length}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#756A5F]">
+                    Orders marked <strong className="text-[#171412]">New</strong> or{' '}
+                    <strong className="text-[#171412]">Called</strong> requiring telephone contact before cutting.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {needsAttentionOrders.length === 0 ? (
+              <div className="p-5 flex items-center gap-3 text-xs text-[#15803D] bg-[#F0FDF4]/50">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A34A]" aria-hidden="true" />
+                <p className="font-medium">
+                  All customer orders have been contacted and confirmed. No urgent follow-ups pending right now.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-[#EFE8DC] max-h-80 overflow-y-auto">
+                {needsAttentionOrders.slice(0, 6).map((order) => {
+                  const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
+                  const relativeTime = formatRelativeTime(order.createdAt);
+                  const isUpdating = actionInProgressOrderId === order.id;
+
+                  return (
+                    <div
+                      key={order.id}
+                      onClick={() => setSelectedOrderId(order.id)}
+                      className="p-3.5 sm:px-5 sm:py-3 hover:bg-[#F8F4EC]/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer group"
+                    >
+                      {/* Order info */}
+                      <div className="flex items-start sm:items-center gap-3 min-w-0">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${
+                            order.status === 'New' ? 'bg-[#1D4ED8]' : 'bg-[#B45309]'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-mono font-bold text-xs text-[#171412] group-hover:text-[#6E0F1F]">
+                              {order.orderNumber}
+                            </span>
+                            <span className="text-[10px] text-[#756A5F] font-mono tabular-nums">
+                              {relativeTime}
+                            </span>
+                            <span
+                              className={`text-[9px] font-semibold uppercase px-1.5 py-0.2 rounded-full ${
+                                order.status === 'New'
+                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+                              }`}
+                            >
+                              {order.status}
+                            </span>
+                          </div>
+                          <p className="text-xs font-semibold text-[#171412] truncate mt-0.5">
+                            {order.customerName}{' '}
+                            <span className="font-mono font-normal text-[#756A5F]">
+                              ({order.customerPhone})
+                            </span>
+                            <span className="font-normal text-[#8C8277]"> · {order.deliveryZone}</span>
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Call Now and Mark as called buttons */}
+                      <div
+                        className="flex items-center gap-2 shrink-0 self-end sm:self-auto"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {/* Call now button */}
+                        <a
+                          href={cleanTel}
+                          className="min-h-[36px] px-3 rounded-lg bg-[#6E0F1F] text-white text-xs font-semibold hover:bg-[#540B17] inline-flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                        >
+                          <Phone className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
+                          <span>Call now</span>
+                        </a>
+
+                        {/* One-click Mark as Called button */}
+                        {order.status === 'New' && (
+                          <button
+                            type="button"
+                            disabled={isUpdating}
+                            onClick={(e) => handleQuickMarkCalled(e, order)}
+                            className="min-h-[36px] px-3 rounded-lg bg-[#FAF7F2] border border-[#D8CEBE] hover:border-[#B45309] text-xs font-semibold text-[#171412] hover:text-[#B45309] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            <PhoneCall className="w-3.5 h-3.5 text-[#B45309]" aria-hidden="true" />
+                            <span>Mark as called</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOrderId(order.id)}
+                          className="min-h-[36px] px-2.5 rounded-lg border border-[#D8CEBE] hover:border-[#B8935A] bg-white text-xs font-semibold text-[#171412] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <span>Details</span>
+                          <ChevronRight className="w-3 h-3 text-[#B8935A]" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 2. REDESIGNED SUMMARY METRIC CARDS (Coloured Accent Line, Soft Hover Lift, Filter Trigger) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            {/* Card 1: New Orders */}
             <button
               type="button"
               onClick={() => handleKpiCardClick('new')}
               data-testid="kpi-card-new"
-              className="p-4 rounded-xl bg-white border border-[#BFDBFE] hover:border-[#1D4ED8] hover:shadow-md transition-all text-left group cursor-pointer"
+              className={`p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-4 border-t-blue-600 hover:-translate-y-1 hover:shadow-md transition-all text-left group cursor-pointer ${
+                dashboardStatusFilter === 'New' ? 'ring-2 ring-blue-600 bg-blue-50/20' : ''
+              }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1D4ED8]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">
                   New Orders
                 </span>
-                <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
                   <Package className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
-              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-[#1D4ED8] transition-colors">
+              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-blue-700 transition-colors">
                 {ordersLoading ? '—' : newOrdersCount}
               </p>
               <p className="mt-1 text-[11px] text-[#6B6157] line-clamp-1">
@@ -347,45 +496,49 @@ export function AdminDashboard({
               </p>
             </button>
 
-            {/* 2. To Call */}
+            {/* Card 2: Called */}
             <button
               type="button"
-              onClick={() => handleKpiCardClick('to_call')}
-              data-testid="kpi-card-to-call"
-              className="p-4 rounded-xl bg-white border border-[#FDE68A] hover:border-[#B45309] hover:shadow-md transition-all text-left group cursor-pointer"
+              onClick={() => handleKpiCardClick('called')}
+              data-testid="kpi-card-called"
+              className={`p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-4 border-t-amber-500 hover:-translate-y-1 hover:shadow-md transition-all text-left group cursor-pointer ${
+                dashboardStatusFilter === 'Called' ? 'ring-2 ring-amber-500 bg-amber-50/20' : ''
+              }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
-                  To Call
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                  Called
                 </span>
-                <div className="w-7 h-7 rounded-lg bg-[#FFFBEB] text-[#B45309] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
                   <PhoneCall className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
-              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-[#B45309] transition-colors">
-                {ordersLoading ? '—' : toCallCount}
+              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-amber-700 transition-colors">
+                {ordersLoading ? '—' : calledOrdersCount}
               </p>
               <p className="mt-1 text-[11px] text-[#6B6157] line-clamp-1">
-                Pending phone check
+                Phone contacted
               </p>
             </button>
 
-            {/* 3. Confirmed */}
+            {/* Card 3: Confirmed */}
             <button
               type="button"
               onClick={() => handleKpiCardClick('confirmed')}
               data-testid="kpi-card-confirmed"
-              className="p-4 rounded-xl bg-white border border-[#DDD6FE] hover:border-[#6D28D9] hover:shadow-md transition-all text-left group cursor-pointer"
+              className={`p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-4 border-t-purple-600 hover:-translate-y-1 hover:shadow-md transition-all text-left group cursor-pointer ${
+                dashboardStatusFilter === 'Confirmed' ? 'ring-2 ring-purple-600 bg-purple-50/20' : ''
+              }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6D28D9]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-purple-700">
                   Confirmed
                 </span>
-                <div className="w-7 h-7 rounded-lg bg-[#F5F3FF] text-[#6D28D9] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
-              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-[#6D28D9] transition-colors">
+              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-purple-700 transition-colors">
                 {ordersLoading ? '—' : confirmedCount}
               </p>
               <p className="mt-1 text-[11px] text-[#6B6157] line-clamp-1">
@@ -393,22 +546,24 @@ export function AdminDashboard({
               </p>
             </button>
 
-            {/* 4. Delivered Today */}
+            {/* Card 4: Delivered Today */}
             <button
               type="button"
               onClick={() => handleKpiCardClick('delivered')}
               data-testid="kpi-card-delivered"
-              className="p-4 rounded-xl bg-white border border-[#BBF7D0] hover:border-[#15803D] hover:shadow-md transition-all text-left group cursor-pointer"
+              className={`p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-4 border-t-emerald-600 hover:-translate-y-1 hover:shadow-md transition-all text-left group cursor-pointer ${
+                dashboardStatusFilter === 'Delivered' ? 'ring-2 ring-emerald-600 bg-emerald-50/20' : ''
+              }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
                   Delivered Today
                 </span>
-                <div className="w-7 h-7 rounded-lg bg-[#F0FDF4] text-[#15803D] flex items-center justify-center">
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
                   <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                 </div>
               </div>
-              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-[#15803D] transition-colors">
+              <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[#171412] group-hover:text-emerald-700 transition-colors">
                 {ordersLoading ? '—' : deliveredTodayCount}
               </p>
               <p className="mt-1 text-[11px] text-[#6B6157] line-clamp-1">
@@ -416,12 +571,12 @@ export function AdminDashboard({
               </p>
             </button>
 
-            {/* 5. Unread Messages */}
+            {/* Card 5: Unread Messages */}
             <button
               type="button"
               onClick={() => handleKpiCardClick('messages')}
               data-testid="kpi-card-unread-messages"
-              className="col-span-2 sm:col-span-1 p-4 rounded-xl bg-white border border-[#F8D2D9] hover:border-[#6E0F1F] hover:shadow-md transition-all text-left group cursor-pointer"
+              className="col-span-2 sm:col-span-1 p-4 rounded-xl bg-white border border-[#E5DCCD] border-t-4 border-t-[#6E0F1F] hover:-translate-y-1 hover:shadow-md transition-all text-left group cursor-pointer"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E0F1F]">
@@ -440,41 +595,42 @@ export function AdminDashboard({
             </button>
           </div>
 
-          {/* Latest Orders Section */}
+          {/* 3. LATEST ORDERS SECTION (Coloured Left Bar, Relative Time, One-Click Mark as Called) */}
           <div
             id="dashboard-latest-orders"
-            className="bg-white border border-[#E5DCCD] rounded-xl shadow-sm overflow-hidden"
+            className="bg-white border border-[#E5DCCD] rounded-xl shadow-xs overflow-hidden"
           >
             {/* Orders Header & Filter Bar */}
-            <div className="p-4 sm:p-5 border-b border-[#EFE8DC] space-y-3">
+            <div className="p-4 sm:p-5 border-b border-[#EFE8DC] space-y-3 bg-[#FAF7F2]">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <h2 className="text-base sm:text-lg font-bold text-[#171412] flex items-center gap-2">
-                    <span>Latest Orders</span>
-                    <span className="text-xs font-mono font-normal text-[#6B6157] px-2 py-0.5 rounded-full bg-[#F8F4EC] border border-[#E5DCCD]">
+                    <span>Orders List</span>
+                    <span className="text-xs font-mono font-normal text-[#6B6157] px-2 py-0.5 rounded-full bg-white border border-[#E5DCCD]">
                       {filteredLatestOrders.length} {filteredLatestOrders.length === 1 ? 'order' : 'orders'}
                     </span>
                   </h2>
                   <p className="text-xs text-[#6B6157] mt-0.5">
-                    Click any order row to open the full order details slide-out drawer.
+                    Click any order row to inspect cuts, update status, and print order slips.
                   </p>
                 </div>
 
                 {/* Search Bar */}
                 <div className="relative min-w-[240px]">
-                  <Search className="w-4 h-4 text-[#8C8277] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#8C8277] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search order #, customer, phone..."
-                    className="w-full pl-9 pr-8 py-2 text-xs bg-[#F8F4EC] border border-[#D8CEBE] rounded-lg text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F]"
+                    className="w-full pl-9 pr-8 py-2 text-xs bg-white border border-[#D8CEBE] rounded-lg text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C8277] hover:text-[#171412]"
+                      aria-label="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C8277] hover:text-[#171412] cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -482,7 +638,7 @@ export function AdminDashboard({
                 </div>
               </div>
 
-              {/* Status Tabs */}
+              {/* Status Filter Tabs */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                 {(['All', 'New', 'Called', 'Confirmed', 'Delivered', 'Cancelled'] as const).map((status) => {
                   const isActive = dashboardStatusFilter === status;
@@ -496,16 +652,16 @@ export function AdminDashboard({
                       type="button"
                       onClick={() => setDashboardStatusFilter(status)}
                       data-testid={`filter-tab-${status.toLowerCase()}`}
-                      className={`min-h-[32px] px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      className={`min-h-[34px] px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         isActive
                           ? 'bg-[#171412] text-white shadow-xs'
-                          : 'bg-[#F8F4EC] text-[#575049] hover:bg-[#EFE8DC] border border-[#E5DCCD]'
+                          : 'bg-white text-[#575049] hover:bg-[#F8F4EC] border border-[#E5DCCD]'
                       }`}
                     >
                       <span>{status}</span>
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                          isActive ? 'bg-white/20 text-white' : 'bg-white text-[#6B6157]'
+                          isActive ? 'bg-white/20 text-white' : 'bg-[#F8F4EC] text-[#6B6157]'
                         }`}
                       >
                         {count}
@@ -516,9 +672,9 @@ export function AdminDashboard({
               </div>
             </div>
 
-            {/* Orders Content: Table on Desktop, Cards on Mobile */}
+            {/* Orders Content: Table on Desktop (>= 768px), Stacked Cards on Mobile (< 768px) */}
             {ordersLoading ? (
-              <div className="p-8 text-center">
+              <div className="p-12 text-center" data-testid="orders-loading-state">
                 <Loader2 className="w-6 h-6 text-[#6E0F1F] animate-spin mx-auto" />
                 <p className="mt-2 text-xs font-semibold text-[#171412]">Loading latest orders...</p>
               </div>
@@ -552,12 +708,12 @@ export function AdminDashboard({
               </div>
             ) : (
               <>
-                {/* Desktop Table View (>= 768px) */}
+                {/* Desktop Table View (>= 768px) with Left Status Color Bar & Relative Time */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs" data-testid="latest-orders-table">
-                    <thead className="bg-[#F8F4EC] text-[#6B6157] uppercase tracking-wider text-[10px] border-b border-[#EFE8DC]">
+                    <thead className="bg-[#FAF7F2] text-[#6B6157] uppercase tracking-wider text-[10px] border-b border-[#EFE8DC]">
                       <tr>
-                        <th className="py-3 px-4 font-semibold">Order # &amp; Date</th>
+                        <th className="py-3 px-4 font-semibold">Order # &amp; Time</th>
                         <th className="py-3 px-4 font-semibold">Customer &amp; Phone</th>
                         <th className="py-3 px-4 font-semibold">Client Type</th>
                         <th className="py-3 px-4 font-semibold">Delivery Location</th>
@@ -567,32 +723,31 @@ export function AdminDashboard({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EFE8DC]">
-                      {filteredLatestOrders.slice(0, 15).map((order) => {
+                      {filteredLatestOrders.slice(0, 20).map((order) => {
                         const statusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
                         const totalKg = calculateOrderTotalWeightKg(order.items);
                         const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
                         const whatsappLink = buildWhatsAppOrderUrl(order);
+                        const relativeTime = formatRelativeTime(order.createdAt);
+                        const leftBorderClass = STATUS_LEFT_BORDER[order.status] ?? 'border-l-4 border-l-stone-300';
+                        const isUpdating = actionInProgressOrderId === order.id;
 
                         return (
                           <tr
                             key={order.id}
                             onClick={() => setSelectedOrderId(order.id)}
-                            className="hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer group"
+                            className={`${leftBorderClass} hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer group`}
                             data-testid={`order-row-${order.orderNumber}`}
                           >
-                            {/* Order Number & Date */}
+                            {/* Order Number & Relative Time */}
                             <td className="py-3.5 px-4">
                               <span className="font-mono font-bold text-[#171412] group-hover:text-[#6E0F1F] transition-colors">
                                 {order.orderNumber}
                               </span>
-                              <p className="text-[11px] text-[#756A5F] mt-0.5">
-                                {new Date(order.createdAt).toLocaleDateString('en-KE', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
-                              </p>
+                              <div className="flex items-center gap-1 text-[11px] text-[#756A5F] mt-0.5">
+                                <Clock className="w-3 h-3 text-[#B8935A]" aria-hidden="true" />
+                                <span className="font-mono tabular-nums">{relativeTime}</span>
+                              </div>
                             </td>
 
                             {/* Customer & Phone */}
@@ -605,7 +760,7 @@ export function AdminDashboard({
                               </p>
                             </td>
 
-                            {/* Client Type Badge */}
+                            {/* Client Type */}
                             <td className="py-3.5 px-4">
                               <span
                                 className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-block ${
@@ -630,7 +785,7 @@ export function AdminDashboard({
                               </p>
                             </td>
 
-                            {/* Cuts & Weight (No Prices) */}
+                            {/* Cuts & Weight */}
                             <td className="py-3.5 px-4">
                               <p className="font-mono font-bold text-[#171412]">
                                 {formatKg(totalKg)}
@@ -649,35 +804,51 @@ export function AdminDashboard({
                               </span>
                             </td>
 
-                            {/* Actions */}
+                            {/* Actions (Call, WhatsApp, Mark as called, Details) */}
                             <td className="py-3.5 px-4 text-right">
                               <div
                                 className="inline-flex items-center gap-1.5"
                                 onClick={(e) => e.stopPropagation()}
                               >
+                                {/* One-click Mark as Called button for New orders */}
+                                {order.status === 'New' && (
+                                  <button
+                                    type="button"
+                                    disabled={isUpdating}
+                                    onClick={(e) => handleQuickMarkCalled(e, order)}
+                                    title="Mark order as Called"
+                                    className="h-8 px-2.5 rounded-md bg-[#FAF7F2] border border-[#D8CEBE] hover:border-[#B45309] text-[11px] font-semibold text-[#B45309] inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                                  >
+                                    <PhoneCall className="w-3 h-3" aria-hidden="true" />
+                                    <span>Called</span>
+                                  </button>
+                                )}
+
                                 <a
                                   href={cleanTel}
                                   title="Call customer"
-                                  className="w-7 h-7 rounded-md bg-[#F8F4EC] hover:bg-[#EFE8DC] text-[#171412] inline-flex items-center justify-center transition-colors"
+                                  className="w-8 h-8 rounded-md bg-[#F8F4EC] hover:bg-[#EFE8DC] text-[#171412] inline-flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                  <Phone className="w-3.5 h-3.5 text-[#6E0F1F]" />
+                                  <Phone className="w-3.5 h-3.5 text-[#6E0F1F]" aria-hidden="true" />
                                 </a>
+
                                 <a
                                   href={whatsappLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   title="WhatsApp customer"
-                                  className="w-7 h-7 rounded-md bg-[#6E0F1F]/10 hover:bg-[#6E0F1F]/20 text-[#6E0F1F] inline-flex items-center justify-center transition-colors"
+                                  className="w-8 h-8 rounded-md bg-[#6E0F1F]/10 hover:bg-[#6E0F1F]/20 text-[#6E0F1F] inline-flex items-center justify-center transition-colors cursor-pointer"
                                 >
-                                  <MessageCircle className="w-3.5 h-3.5" />
+                                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                                 </a>
+
                                 <button
                                   type="button"
                                   onClick={() => setSelectedOrderId(order.id)}
-                                  className="h-7 px-2.5 rounded-md bg-[#171412] hover:bg-[#2F2A26] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                  className="h-8 px-2.5 rounded-md bg-[#171412] hover:bg-[#2F2A26] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
                                 >
                                   <span>Details</span>
-                                  <ChevronRight className="w-3 h-3 text-[#D8C19A]" />
+                                  <ChevronRight className="w-3 h-3 text-[#D8C19A]" aria-hidden="true" />
                                 </button>
                               </div>
                             </td>
@@ -688,37 +859,32 @@ export function AdminDashboard({
                   </table>
                 </div>
 
-                {/* Mobile Cards View (< 768px) */}
+                {/* Mobile Stacked Cards View (< 768px) with Left Status Color Bar */}
                 <div className="md:hidden divide-y divide-[#EFE8DC]" data-testid="latest-orders-mobile-list">
-                  {filteredLatestOrders.slice(0, 15).map((order) => {
+                  {filteredLatestOrders.slice(0, 20).map((order) => {
                     const statusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
                     const totalKg = calculateOrderTotalWeightKg(order.items);
                     const cleanTel = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
                     const whatsappLink = buildWhatsAppOrderUrl(order);
+                    const relativeTime = formatRelativeTime(order.createdAt);
+                    const leftBorderClass = STATUS_LEFT_BORDER[order.status] ?? 'border-l-4 border-l-stone-300';
+                    const isUpdating = actionInProgressOrderId === order.id;
 
                     return (
                       <div
                         key={order.id}
                         onClick={() => setSelectedOrderId(order.id)}
-                        className="p-4 hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer space-y-2.5"
+                        className={`${leftBorderClass} p-4 hover:bg-[#F8F4EC]/60 transition-colors cursor-pointer space-y-2.5`}
                         data-testid={`order-mobile-card-${order.orderNumber}`}
                       >
-                        {/* Top row: Order Number, Client Type, Status */}
+                        {/* Top row: Order Number, Relative Time, Status */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className="font-mono font-bold text-sm text-[#171412]">
                               {order.orderNumber}
                             </span>
-                            <span
-                              className={`text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${
-                                order.clientType === 'Hotel'
-                                  ? 'bg-[#6E0F1F]/10 text-[#6E0F1F]'
-                                  : order.clientType === 'Supermarket'
-                                  ? 'bg-[#B8935A]/20 text-[#171412]'
-                                  : 'bg-[#F8F4EC] text-[#575049]'
-                              }`}
-                            >
-                              {order.clientType}
+                            <span className="text-[11px] font-mono tabular-nums text-[#756A5F]">
+                              {relativeTime}
                             </span>
                           </div>
 
@@ -731,53 +897,80 @@ export function AdminDashboard({
 
                         {/* Customer & Location */}
                         <div className="text-xs">
-                          <p className="font-semibold text-[#171412]">{order.customerName}</p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-semibold text-[#171412]">{order.customerName}</p>
+                            <span
+                              className={`text-[9px] font-semibold uppercase px-1.5 py-0.2 rounded-full ${
+                                order.clientType === 'Hotel'
+                                  ? 'bg-[#6E0F1F]/10 text-[#6E0F1F]'
+                                  : order.clientType === 'Supermarket'
+                                  ? 'bg-[#B8935A]/20 text-[#171412]'
+                                  : 'bg-[#F8F4EC] text-[#575049]'
+                              }`}
+                            >
+                              {order.clientType}
+                            </span>
+                          </div>
                           <p className="text-[11px] text-[#6B6157] font-mono mt-0.5">
                             {order.customerPhone} · {order.deliveryZone}
                           </p>
                         </div>
 
                         {/* Items & Total Weight */}
-                        <div className="flex items-center justify-between text-xs pt-1 border-t border-[#EFE8DC]">
+                        <div className="bg-[#FAF7F2] rounded-lg px-3 py-2 text-xs flex items-center justify-between">
                           <span className="text-[#6B6157]">
                             {order.items.length} {order.items.length === 1 ? 'cut' : 'cuts'}
                           </span>
-                          <span className="font-mono font-bold text-[#6E0F1F]">
+                          <span className="font-mono font-bold text-[#171412]">
                             {formatKg(totalKg)}
                           </span>
                         </div>
 
-                        {/* Bottom Actions Row */}
+                        {/* Actions Row (Slightly larger tap targets >= 44px) */}
                         <div
-                          className="pt-1.5 flex items-center justify-between gap-2"
+                          className="pt-1.5 flex items-center justify-between gap-2 flex-wrap"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="flex items-center gap-2">
                             <a
                               href={cleanTel}
-                              className="h-8 px-3 rounded-md bg-[#171412] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                              className="min-h-[40px] px-3 rounded-lg bg-[#171412] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                             >
-                              <Phone className="w-3.5 h-3.5 text-[#D8C19A]" />
+                              <Phone className="w-3.5 h-3.5 text-[#D8C19A]" aria-hidden="true" />
                               <span>Call</span>
                             </a>
+
                             <a
                               href={whatsappLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-8 px-3 rounded-md bg-[#6E0F1F] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                              className="min-h-[40px] px-3 rounded-lg bg-[#6E0F1F] text-white text-xs font-semibold inline-flex items-center gap-1.5"
                             >
-                              <MessageCircle className="w-3.5 h-3.5" />
+                              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>WhatsApp</span>
                             </a>
+
+                            {/* One-click Mark as Called on Mobile */}
+                            {order.status === 'New' && (
+                              <button
+                                type="button"
+                                disabled={isUpdating}
+                                onClick={(e) => handleQuickMarkCalled(e, order)}
+                                className="min-h-[40px] px-2.5 rounded-lg bg-[#FAF7F2] border border-[#D8CEBE] text-xs font-semibold text-[#B45309] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              >
+                                <PhoneCall className="w-3 h-3" aria-hidden="true" />
+                                <span>Called</span>
+                              </button>
+                            )}
                           </div>
 
                           <button
                             type="button"
                             onClick={() => setSelectedOrderId(order.id)}
-                            className="h-8 px-3 rounded-md bg-[#F8F4EC] border border-[#D8CEBE] hover:border-[#B8935A] text-xs font-semibold text-[#171412] inline-flex items-center gap-1 cursor-pointer"
+                            className="min-h-[40px] px-3 rounded-lg bg-white border border-[#D8CEBE] hover:border-[#B8935A] text-xs font-semibold text-[#171412] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <span>Details</span>
-                            <ChevronRight className="w-3.5 h-3.5 text-[#B8935A]" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[#B8935A]" aria-hidden="true" />
                           </button>
                         </div>
                       </div>
@@ -827,7 +1020,7 @@ export function AdminDashboard({
                 </div>
               )}
 
-              <div className="bg-white border border-[#E5DCCD] rounded-xl p-6 sm:p-8 shadow-sm">
+              <div className="bg-white border border-[#E5DCCD] rounded-xl p-6 sm:p-8 shadow-xs">
                 <div className="flex items-start gap-4">
                   <div className="w-11 h-11 rounded-lg bg-[#F8F4EC] border border-[#E5DCCD] text-[#6E0F1F] flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" aria-hidden="true" />

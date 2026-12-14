@@ -104,6 +104,17 @@ export function LiveChatWidget() {
     };
   }, []);
 
+  // External trigger for "Chat with us" shortcuts
+  useEffect(() => {
+    const handleOpenChat = () => {
+      setView('chat');
+    };
+    window.addEventListener('open-live-chat', handleOpenChat);
+    return () => {
+      window.removeEventListener('open-live-chat', handleOpenChat);
+    };
+  }, []);
+
   // Lock background scroll on mobile while full-screen chat is open
   useEffect(() => {
     if (!isChatOpen || !mobileViewport.isMobile) return;

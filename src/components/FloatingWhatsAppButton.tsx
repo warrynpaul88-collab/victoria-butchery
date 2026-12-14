@@ -10,8 +10,8 @@ export function FloatingWhatsAppButton({ inline = false }: FloatingWhatsAppButto
   const whatsappUrl = buildWhatsAppInquiryUrl();
 
   const positionClasses = inline
-    ? 'inline-flex items-center justify-center gap-2 min-h-[44px] w-11 h-11 sm:w-auto sm:h-auto sm:min-h-[46px] sm:px-4 sm:py-2.5'
-    : 'fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 inline-flex items-center justify-center gap-2 w-11 h-11 sm:w-auto sm:h-auto sm:min-h-[46px] sm:px-4 sm:py-2.5';
+    ? 'hidden sm:inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-[46px] sm:px-4 sm:py-2.5'
+    : 'hidden sm:inline-flex fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-40 items-center justify-center gap-2 sm:min-h-[46px] sm:px-4 sm:py-2.5';
 
   return (
     <a
