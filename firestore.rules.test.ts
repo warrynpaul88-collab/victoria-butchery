@@ -36,7 +36,7 @@ test('firestore.rules enforces default deny, approved non-anonymous admin RBAC, 
   assert.match(rules, /function isValidChatMessage\(data\)/);
 
   // 5. Public products visibility guard (hidden cuts readable only by admins)
-  assert.match(rules, /match \/products\/\{productId\}[\s\S]*resource\.data\.isVisible == true \|\| isAdmin\(\)/);
+  assert.match(rules, /match \/products\/\{productId\}[\s\S]*allow list: if resource\.data\.isVisible == true;[\s\S]*allow list: if isAdmin\(\);/);
 
   // 6. Orders create strictly enforces status == 'New' and admin-only read/update
   assert.match(rules, /match \/orders\/\{orderId\}[\s\S]*allow get: if isAdmin\(\)/);

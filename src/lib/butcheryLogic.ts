@@ -74,38 +74,38 @@ export const ORDER_STATUS_META: Record<
 > = {
   New: {
     label: 'New',
-    textClass: 'text-[#1D4ED8]',
-    bgClass: 'bg-[#EFF6FF]',
-    borderClass: 'border-[#BFDBFE]',
-    dotClass: 'bg-[#2563EB]',
+    textClass: 'text-[#1D4ED8] dark:text-[#93C5FD]',
+    bgClass: 'bg-[#EFF6FF] dark:bg-[#1E3A8A]/35',
+    borderClass: 'border-[#BFDBFE] dark:border-[#3B82F6]/45',
+    dotClass: 'bg-[#2563EB] dark:bg-[#60A5FA]',
   },
   Called: {
     label: 'Called',
-    textClass: 'text-[#B45309]',
-    bgClass: 'bg-[#FFFBEB]',
-    borderClass: 'border-[#FDE68A]',
-    dotClass: 'bg-[#D97706]',
+    textClass: 'text-[#B45309] dark:text-[#FCD34D]',
+    bgClass: 'bg-[#FFFBEB] dark:bg-[#78350F]/35',
+    borderClass: 'border-[#FDE68A] dark:border-[#F59E0B]/45',
+    dotClass: 'bg-[#D97706] dark:bg-[#FBBF24]',
   },
   Confirmed: {
     label: 'Confirmed',
-    textClass: 'text-[#6D28D9]',
-    bgClass: 'bg-[#F5F3FF]',
-    borderClass: 'border-[#DDD6FE]',
-    dotClass: 'bg-[#7C3AED]',
+    textClass: 'text-[#6D28D9] dark:text-[#C4B5FD]',
+    bgClass: 'bg-[#F5F3FF] dark:bg-[#4C1D95]/35',
+    borderClass: 'border-[#DDD6FE] dark:border-[#8B5CF6]/45',
+    dotClass: 'bg-[#7C3AED] dark:bg-[#A78BFA]',
   },
   Delivered: {
     label: 'Delivered',
-    textClass: 'text-[#15803D]',
-    bgClass: 'bg-[#F0FDF4]',
-    borderClass: 'border-[#BBF7D0]',
-    dotClass: 'bg-[#16A34A]',
+    textClass: 'text-[#15803D] dark:text-[#86EFAC]',
+    bgClass: 'bg-[#F0FDF4] dark:bg-[#14532D]/35',
+    borderClass: 'border-[#BBF7D0] dark:border-[#22C55E]/45',
+    dotClass: 'bg-[#16A34A] dark:bg-[#4ADE80]',
   },
   Cancelled: {
     label: 'Cancelled',
-    textClass: 'text-[#525252]',
-    bgClass: 'bg-[#F5F5F4]',
-    borderClass: 'border-[#E7E5E4]',
-    dotClass: 'bg-[#737373]',
+    textClass: 'text-[#525252] dark:text-[#D4D4D8]',
+    bgClass: 'bg-[#F5F5F4] dark:bg-[#27272A]',
+    borderClass: 'border-[#E7E5E4] dark:border-[#3F3F46]',
+    dotClass: 'bg-[#737373] dark:bg-[#A1A1AA]',
   },
 };
 
@@ -563,6 +563,7 @@ export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): st
     input.categories.length > 0 ? input.categories.join(', ') : 'To be confirmed on call';
   return [
     `*${BUSINESS_INFO.name.toUpperCase()}*`,
+    BUSINESS_INFO.tagline,
     `Client Type: ${input.clientType}`,
     `--------------------------------`,
     `Name / Business: ${input.contactName.trim()}`,
@@ -573,6 +574,9 @@ export function formatClientOrderInquiryText(input: ClientOrderInquiryInput): st
     ``,
     `Order / Supply Details:`,
     input.orderNotes.trim(),
+    `--------------------------------`,
+    `Dispatch Contacts: ${BUSINESS_INFO.primaryPhoneDisplay} / ${BUSINESS_INFO.secondaryPhoneDisplay}`,
+    `Email: ${BUSINESS_INFO.email}`,
   ].join('\n');
 }
 

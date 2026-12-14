@@ -223,7 +223,6 @@ export function useButcheryStore() {
       : query(
           collection(db, path),
           where('isVisible', '==', true),
-          where('category', 'in', ['Beef', 'Goat', 'Chicken', 'Pork']),
           limit(60)
         );
 

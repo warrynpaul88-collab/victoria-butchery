@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AboutSection } from './components/AboutSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { BackToTopButton } from './components/BackToTopButton';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
@@ -123,7 +124,7 @@ export function App() {
   if (route === 'admin') {
     return (
       <ErrorBoundary>
-        <div className="min-h-screen bg-[#F8F4EC] text-[#171412] overflow-x-clip">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
           <AdminDashboard
             products={products}
             orders={orders}
@@ -158,7 +159,7 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <div className="min-h-screen flex flex-col bg-[#F8F4EC] text-[#171412] overflow-x-clip">
+      <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
         <Header
           currentRoute={route}
           cartCount={cart.length}
@@ -172,6 +173,7 @@ export function App() {
             products={visibleProducts}
             onOpenOrderPanel={(category) => setOrderPanelCategory(category)}
           />
+          <AboutSection />
           <WhoWeServeAndProcess
             onOrderNow={() => navigate('store', 'products')}
             onSelectClientType={(type) => setClientOrderType(type)}

@@ -157,7 +157,7 @@ export function ClientOrderPanel({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#171412]/65"
+      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="client-order-panel-title"
@@ -170,16 +170,14 @@ export function ClientOrderPanel({
         className="flex-1 cursor-default"
       />
 
-      <div className="w-full max-w-xl bg-white h-full flex flex-col shadow-2xl overflow-hidden border-l border-[#E5DCCD]">
+      <div className="w-full max-w-xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl overflow-hidden border-l border-[var(--border-subtle)] transition-colors duration-200">
         {/* Panel Header */}
-        <div className="px-6 py-4 border-b border-[#E5DCCD] bg-[#F8F4EC] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E0F1F]">
-              {selectedType} Order Form
-            </p>
+            <p className="vb-eyebrow">{selectedType} Order Form</p>
             <h2
               id="client-order-panel-title"
-              className="font-display text-xl font-bold text-[#171412] truncate mt-0.5"
+              className="font-display text-xl font-bold text-[var(--text-primary)] truncate mt-0.5"
             >
               {copy.heading}
             </h2>
@@ -189,7 +187,7 @@ export function ClientOrderPanel({
             type="button"
             onClick={onClose}
             aria-label="Close order form"
-            className="w-10 h-10 rounded-md inline-flex items-center justify-center text-[#575049] hover:bg-white hover:text-[#171412] focus-visible:outline-2 focus-visible:outline-[#6E0F1F] cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--brand-gold)] cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -198,10 +196,10 @@ export function ClientOrderPanel({
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {cartCount > 0 && !submittedRequest && (
-            <div className="rounded-md bg-[#F8F4EC] border border-[#B8935A]/45 px-4 py-3 flex items-center justify-between gap-3">
-              <p className="text-xs text-[#463F39]">
+            <div className="rounded-2xl vb-surface-muted px-4 py-3 flex items-center justify-between gap-3">
+              <p className="text-xs text-[var(--text-secondary)]">
                 You already have{' '}
-                <span className="font-semibold text-[#171412]">
+                <span className="font-semibold text-[var(--text-primary)]">
                   {cartCount} {cartCount === 1 ? 'cut' : 'cuts'}
                 </span>{' '}
                 in your order cart.
@@ -212,7 +210,7 @@ export function ClientOrderPanel({
                   onClose();
                   onOpenCart();
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6E0F1F] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-red-ink)] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Open Cart</span>
@@ -222,19 +220,19 @@ export function ClientOrderPanel({
 
           {submittedRequest ? (
             <div className="space-y-5 py-2" data-testid="client-order-confirmation">
-              <div className="rounded-lg bg-[#F8F4EC] border border-[#B8935A]/50 p-5">
+              <div className="rounded-2xl vb-surface-muted p-5">
                 <div className="flex items-start gap-3">
                   <CheckCircle2
-                    className="w-5 h-5 text-[#1E6B3A] shrink-0 mt-0.5"
+                    className="w-5 h-5 text-[#1E6B3A] dark:text-[#86EFAC] shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div>
-                    <h3 className="font-display text-lg font-bold text-[#171412]">
+                    <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
                       {submittedRequest.clientType} Request Ready to Send
                     </h3>
-                    <p className="mt-1 text-sm text-[#463F39] leading-relaxed">
+                    <p className="mt-1 text-sm text-[var(--text-secondary)] leading-relaxed">
                       Send your formatted {submittedRequest.clientType.toLowerCase()} details directly to our desk below. We will call{' '}
-                      <span className="font-mono tabular-nums font-semibold text-[#171412]">
+                      <span className="font-mono tabular-nums font-semibold text-[var(--text-primary)]">
                         {submittedRequest.phone}
                       </span>{' '}
                       to confirm.
@@ -242,36 +240,36 @@ export function ClientOrderPanel({
                   </div>
                 </div>
 
-                <dl className="mt-4 pt-4 border-t border-[#E5DCCD] space-y-2 text-xs text-[#463F39]">
+                <dl className="mt-4 pt-4 border-t border-[var(--border-subtle)] space-y-2 text-xs text-[var(--text-secondary)]">
                   {submittedOrderNumber && (
                     <div className="flex justify-between gap-4">
-                      <dt className="text-[#756A5F]">Order Reference</dt>
-                      <dd className="font-mono tabular-nums font-bold text-[#6E0F1F]">
+                      <dt className="text-[var(--text-muted)]">Order Reference</dt>
+                      <dd className="font-mono tabular-nums font-bold text-[var(--brand-red-ink)]">
                         {submittedOrderNumber}
                       </dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#756A5F]">Client Type</dt>
-                    <dd className="font-semibold text-[#171412]">
+                    <dt className="text-[var(--text-muted)]">Client Type</dt>
+                    <dd className="font-semibold text-[var(--text-primary)]">
                       {submittedRequest.clientType}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#756A5F]">Contact</dt>
-                    <dd className="font-semibold text-[#171412] text-right">
+                    <dt className="text-[var(--text-muted)]">Contact</dt>
+                    <dd className="font-semibold text-[var(--text-primary)] text-right">
                       {submittedRequest.contactName}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#756A5F]">Location</dt>
-                    <dd className="text-right text-[#171412]">
+                    <dt className="text-[var(--text-muted)]">Location</dt>
+                    <dd className="text-right text-[var(--text-primary)]">
                       {submittedRequest.deliveryZone} — {submittedRequest.locationDetails}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-[#756A5F]">Selection</dt>
-                    <dd className="text-right text-[#171412]">
+                    <dt className="text-[var(--text-muted)]">Selection</dt>
+                    <dd className="text-right text-[var(--text-primary)]">
                       {submittedRequest.categories.length > 0
                         ? submittedRequest.categories.join(', ')
                         : 'To be confirmed on call'}
@@ -285,10 +283,10 @@ export function ClientOrderPanel({
                   href={waUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`min-h-[46px] px-4 py-2.5 rounded-md text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                  className={`min-h-[46px] px-4 py-2.5 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                     submittedRequest.channel === 'whatsapp'
-                      ? 'bg-[#6E0F1F] text-white hover:bg-[#540B17]'
-                      : 'bg-[#171412] text-white hover:bg-[#2F2A26]'
+                      ? 'vb-btn-primary'
+                      : 'vb-btn-outline'
                   }`}
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -297,10 +295,10 @@ export function ClientOrderPanel({
 
                 <a
                   href={emailUrl}
-                  className={`min-h-[46px] px-4 py-2.5 rounded-md text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                  className={`min-h-[46px] px-4 py-2.5 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                     submittedRequest.channel === 'email'
-                      ? 'bg-[#6E0F1F] text-white hover:bg-[#540B17]'
-                      : 'bg-white text-[#171412] border border-[#D8CEBE] hover:border-[#B8935A]'
+                      ? 'vb-btn-primary'
+                      : 'vb-btn-outline'
                   }`}
                 >
                   <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -312,11 +310,11 @@ export function ClientOrderPanel({
                 <button
                   type="button"
                   onClick={() => setSubmittedRequest(null)}
-                  className="font-semibold text-[#575049] hover:text-[#171412] underline cursor-pointer"
+                  className="font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
                 >
                   Edit details
                 </button>
-                <span className="font-mono tabular-nums text-[#756A5F]">
+                <span className="font-mono tabular-nums text-[var(--text-muted)]">
                   Desk: {BUSINESS_INFO.primaryPhoneDisplay}
                 </span>
               </div>
@@ -328,13 +326,13 @@ export function ClientOrderPanel({
               noValidate
               className="space-y-4"
             >
-              <p className="text-sm text-[#575049] leading-relaxed">
+              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {copy.subtitle}
               </p>
 
               {/* Client Type Selector */}
               <fieldset>
-                <legend className="text-xs font-semibold text-[#171412] mb-2">
+                <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
                   Client Type
                 </legend>
                 <div
@@ -351,10 +349,10 @@ export function ClientOrderPanel({
                         role="radio"
                         aria-checked={isSelected}
                         onClick={() => setSelectedType(typeOption)}
-                        className={`min-h-[42px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
+                        className={`min-h-[42px] px-3 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
                           isSelected
-                            ? 'bg-[#171412] text-white border-[#171412]'
-                            : 'bg-[#F8F4EC] text-[#463F39] border-[#E5DCCD] hover:border-[#B8935A]'
+                            ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                            : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)] hover:text-[var(--text-primary)]'
                         }`}
                       >
                         {typeOption}
@@ -367,7 +365,7 @@ export function ClientOrderPanel({
               <div>
                 <label
                   htmlFor="client-contact-name"
-                  className="block text-xs font-semibold text-[#171412] mb-1"
+                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
                 >
                   {copy.nameLabel}
                 </label>
@@ -379,10 +377,10 @@ export function ClientOrderPanel({
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   placeholder={copy.namePlaceholder}
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                 />
                 {errors.contactName && (
-                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                     {errors.contactName}
                   </p>
                 )}
@@ -391,7 +389,7 @@ export function ClientOrderPanel({
               <div>
                 <label
                   htmlFor="client-phone"
-                  className="block text-xs font-semibold text-[#171412] mb-1"
+                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
                 >
                   Phone / WhatsApp Number
                 </label>
@@ -403,10 +401,10 @@ export function ClientOrderPanel({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="e.g. 0712 345 678 or 0115 593 115"
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm font-mono tabular-nums rounded-xl"
                 />
                 {errors.phone && (
-                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                     {errors.phone}
                   </p>
                 )}
@@ -415,7 +413,7 @@ export function ClientOrderPanel({
               <div>
                 <label
                   htmlFor="client-region"
-                  className="block text-xs font-semibold text-[#171412] mb-1"
+                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
                 >
                   Region in Kenya
                 </label>
@@ -423,7 +421,7 @@ export function ClientOrderPanel({
                   id="client-region"
                   value={deliveryZone}
                   onChange={(e) => setDeliveryZone(e.target.value)}
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                 >
                   {DELIVERY_ZONES.map((zone) => (
                     <option key={zone} value={zone}>
@@ -432,7 +430,7 @@ export function ClientOrderPanel({
                   ))}
                 </select>
                 {errors.deliveryZone && (
-                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                     {errors.deliveryZone}
                   </p>
                 )}
@@ -441,7 +439,7 @@ export function ClientOrderPanel({
               <div>
                 <label
                   htmlFor="client-location"
-                  className="block text-xs font-semibold text-[#171412] mb-1"
+                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
                 >
                   Town, Estate, or Business Address
                 </label>
@@ -453,10 +451,10 @@ export function ClientOrderPanel({
                   value={locationDetails}
                   onChange={(e) => setLocationDetails(e.target.value)}
                   placeholder="e.g. Town, road, estate, or receiving entrance"
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] focus:outline-none focus:border-[#6E0F1F]"
+                  className="vb-input w-full min-h-[44px] px-3.5 py-2 text-sm rounded-xl"
                 />
                 {errors.locationDetails && (
-                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                     {errors.locationDetails}
                   </p>
                 )}
@@ -464,7 +462,7 @@ export function ClientOrderPanel({
 
               {/* Meat Selection Checkboxes */}
               <fieldset>
-                <legend className="text-xs font-semibold text-[#171412] mb-2">
+                <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
                   Meat Categories Needed
                 </legend>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -473,17 +471,17 @@ export function ClientOrderPanel({
                     return (
                       <label
                         key={cat}
-                        className={`min-h-[40px] px-3 py-2 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                        className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-[#F8F4EC] border-[#6E0F1F] text-[#171412]'
-                            : 'bg-white border-[#D8CEBE] text-[#575049] hover:border-[#B8935A]'
+                            ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] text-[var(--text-primary)]'
+                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleCategory(cat)}
-                          className="accent-[#6E0F1F]"
+                          className="accent-[var(--brand-primary)]"
                         />
                         <span>{cat}</span>
                       </label>
@@ -495,7 +493,7 @@ export function ClientOrderPanel({
               <div>
                 <label
                   htmlFor="client-order-notes"
-                  className="block text-xs font-semibold text-[#171412] mb-1"
+                  className="block text-xs font-semibold text-[var(--text-primary)] mb-1"
                 >
                   Cuts, Quantities (kg), &amp; Preparation Notes
                 </label>
@@ -507,17 +505,17 @@ export function ClientOrderPanel({
                   value={orderNotes}
                   onChange={(e) => setOrderNotes(e.target.value)}
                   placeholder={copy.notesPlaceholder}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#171412] placeholder:text-[#8C8277] focus:outline-none focus:border-[#6E0F1F] resize-none"
+                  className="vb-input w-full px-3.5 py-2.5 text-sm rounded-xl resize-none"
                 />
                 {errors.orderNotes && (
-                  <p className="mt-1 text-xs text-[#991B1B]" role="alert">
+                  <p className="mt-1 text-xs text-[#DC2626] dark:text-[#FCA5A5]" role="alert">
                     {errors.orderNotes}
                   </p>
                 )}
               </div>
 
               <fieldset>
-                <legend className="text-xs font-semibold text-[#171412] mb-2">
+                <legend className="text-xs font-semibold text-[var(--text-primary)] mb-2">
                   Preferred Channel
                 </legend>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -525,10 +523,10 @@ export function ClientOrderPanel({
                     type="button"
                     onClick={() => setChannel('whatsapp')}
                     aria-pressed={channel === 'whatsapp'}
-                    className={`min-h-[44px] px-3 py-2 rounded-md border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                       channel === 'whatsapp'
-                        ? 'bg-[#171412] text-white border-[#171412]'
-                        : 'bg-white text-[#171412] border-[#D8CEBE] hover:border-[#B8935A]'
+                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[var(--brand-gold)]'
                     }`}
                   >
                     <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -538,10 +536,10 @@ export function ClientOrderPanel({
                     type="button"
                     onClick={() => setChannel('email')}
                     aria-pressed={channel === 'email'}
-                    className={`min-h-[44px] px-3 py-2 rounded-md border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                    className={`min-h-[44px] px-3 py-2 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                       channel === 'email'
-                        ? 'bg-[#171412] text-white border-[#171412]'
-                        : 'bg-white text-[#171412] border-[#D8CEBE] hover:border-[#B8935A]'
+                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
+                        : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[var(--brand-gold)]'
                     }`}
                   >
                     <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -555,12 +553,12 @@ export function ClientOrderPanel({
 
         {/* Sticky Footer CTA */}
         {!submittedRequest && (
-          <div className="px-6 py-4 border-t border-[#E5DCCD] bg-[#F8F4EC]">
+          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
             <button
               type="submit"
               form="client-order-form"
               disabled={submitting}
-              className="w-full min-h-[48px] px-5 py-3 rounded-md bg-[#6E0F1F] text-white text-sm font-semibold hover:bg-[#540B17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E0F1F] transition-colors disabled:opacity-60 cursor-pointer"
+              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
             >
               {submitting ? 'Logging Your Request...' : copy.submitLabel}
             </button>

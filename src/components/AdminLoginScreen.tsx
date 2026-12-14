@@ -18,6 +18,9 @@ import {
   type User,
 } from '../lib/firebase';
 import { BUSINESS_INFO } from '../lib/butcheryLogic';
+import { BrandEmblem } from './BrandEmblem';
+import { BrandSwoosh } from './BrandSwoosh';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface AdminLoginScreenProps {
   onBackToStore: () => void;
@@ -86,7 +89,7 @@ export function AdminLoginScreen({
     setSubmitting(true);
     try {
       const credential = await signInAdminWithEmailPassword(trimmedEmail, password);
-      
+
       if (!credential.user.emailVerified) {
         setUnverifiedUser(credential.user);
         setErrorMessage(
@@ -153,56 +156,69 @@ export function AdminLoginScreen({
 
   return (
     <div
-      className="min-h-screen bg-[#F8F4EC] text-[#171412] flex flex-col"
+      className="min-h-screen relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col transition-colors duration-200"
       data-testid="admin-login-screen"
     >
-      {/* Top Charcoal & Steel Brand Strip */}
-      <div className="bg-[#111111] border-b border-[#C9CDD2]/30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="bg-white px-2 py-1 rounded-md shadow-xs flex items-center justify-center">
-              <img
-                src="/logo.jpeg"
-                alt="Victoria Butcheries Limited logo"
-                className="h-8 w-auto max-w-[140px] object-contain"
-              />
+      {/* Top Charcoal Brand Strip */}
+      <div className="relative z-20 bg-[var(--chrome-dark)] border-b border-[var(--brand-gold)]/30">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandEmblem variant="compact" />
+            <div className="min-w-0 leading-tight">
+              <span className="font-display text-sm sm:text-base font-bold text-white truncate block">
+                Victoria Butcheries
+              </span>
+              <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-[var(--brand-gold-light)] hidden sm:block">
+                Admin Portal
+              </span>
             </div>
-            <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#C9CDD2] hidden sm:inline">
-              Admin Portal
-            </span>
           </div>
-          <button
-            type="button"
-            onClick={onBackToStore}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/85 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Storefront</span>
-          </button>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ThemeToggleButton testId="admin-login-theme-toggle" />
+            <button
+              type="button"
+              onClick={onBackToStore}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--brand-gold)] text-xs font-semibold text-white hover:bg-[var(--brand-primary)] transition-colors duration-200 cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Back to Storefront</span>
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Subtle Burgundy & Gold Swoosh Motifs in Page Corners (never behind card text) */}
+      <BrandSwoosh
+        variant="edge-left"
+        className="hidden md:block absolute top-24 -left-10 w-56 lg:w-72 h-auto opacity-95"
+      />
+      <BrandSwoosh
+        variant="edge-right"
+        className="hidden md:block absolute bottom-8 -right-10 w-56 lg:w-72 h-auto opacity-95"
+      />
+
       {/* Centered Auth Card */}
-      <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
-        <div className="w-full max-w-md bg-white border border-[#E2E4E8] rounded-xl shadow-[0_14px_38px_-22px_rgba(17,17,17,0.28)] overflow-hidden">
-          <div className="h-1 bg-gradient-to-r from-[#E31E24] via-[#C9CDD2] to-[#E31E24]" />
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-10 sm:py-16">
+        <div className="w-full max-w-md vb-card rounded-2xl sm:rounded-3xl overflow-hidden">
+          <div className="h-1.5 bg-gradient-to-r from-[var(--brand-primary)] via-[var(--brand-gold)] to-[var(--brand-primary)]" />
 
           <div className="p-6 sm:p-8">
-            <div className="flex items-center gap-2 text-[#6E0F1F]">
+            <div className="flex items-center gap-2 text-[var(--brand-accent-ink)]">
               {mode === 'signin' ? (
                 <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
               ) : (
                 <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
               )}
-              <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">
+              <span className="vb-eyebrow">
                 {mode === 'signin' ? 'Approved Staff Only' : 'Password Reset'}
               </span>
             </div>
 
-            <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[#171412] tracking-tight">
+            <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
               {mode === 'signin' ? 'Admin Sign In' : 'Reset Admin Password'}
             </h1>
-            <p className="mt-1.5 text-sm text-[#575049] leading-relaxed">
+            <p className="mt-1.5 text-sm text-[var(--text-secondary)] leading-relaxed">
               {mode === 'signin'
                 ? 'Sign in with your approved Victoria Butcheries email and password to manage orders, messages, customers, and products.'
                 : 'Enter your approved staff email address and we will send you a password reset link.'}
@@ -212,7 +228,7 @@ export function AdminLoginScreen({
               <div
                 role="alert"
                 data-testid="admin-auth-error"
-                className="mt-5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-3 flex items-start gap-2.5 text-xs text-[#991B1B]"
+                className="mt-5 rounded-2xl bg-[var(--brand-surface-tint)] border border-[var(--brand-primary)]/35 px-3.5 py-3 flex items-start gap-2.5 text-xs text-[var(--text-error)]"
               >
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="leading-relaxed">{errorMessage}</p>
@@ -223,7 +239,7 @@ export function AdminLoginScreen({
               <div
                 role="status"
                 data-testid="admin-reset-success"
-                className="mt-5 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] px-3.5 py-3 flex items-start gap-2.5 text-xs text-[#15803D]"
+                className="mt-5 rounded-2xl bg-[#F0FDF4] dark:bg-[#14532D]/25 border border-[#BBF7D0] dark:border-[#166534]/50 px-3.5 py-3 flex items-start gap-2.5 text-xs text-[#15803D] dark:text-[#86EFAC]"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="leading-relaxed">
@@ -236,8 +252,10 @@ export function AdminLoginScreen({
 
             {unverifiedUser ? (
               <div className="mt-6 space-y-4" data-testid="admin-verification-prompt">
-                <div className="rounded-lg bg-[#FEF9E7] border border-[#F39C12]/40 p-4 text-xs text-[#784212] space-y-2">
-                  <p className="font-semibold text-sm text-[#9A6510]">Email Verification Required</p>
+                <div className="rounded-2xl bg-[#FEF9E7] dark:bg-[#78350F]/25 border border-[#F39C12]/40 p-4 text-xs text-[#784212] dark:text-[#FDE68A] space-y-2">
+                  <p className="font-semibold text-sm text-[#9A6510] dark:text-[#FCD34D]">
+                    Email Verification Required
+                  </p>
                   <p className="leading-relaxed">
                     Account <span className="font-semibold">{unverifiedUser.email}</span> is signed in, but its email address has not been verified yet.
                   </p>
@@ -247,7 +265,7 @@ export function AdminLoginScreen({
                 </div>
 
                 {verificationSent && (
-                  <div className="rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] px-3.5 py-3 flex items-start gap-2.5 text-xs text-[#15803D]">
+                  <div className="rounded-2xl bg-[#F0FDF4] dark:bg-[#14532D]/25 border border-[#BBF7D0] dark:border-[#166534]/50 px-3.5 py-3 flex items-start gap-2.5 text-xs text-[#15803D] dark:text-[#86EFAC]">
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <p className="leading-relaxed">
                       Verification email successfully sent to <span className="font-semibold">{unverifiedUser.email}</span>. Please check your inbox and spam folder.
@@ -260,7 +278,7 @@ export function AdminLoginScreen({
                   disabled={verificationSending}
                   onClick={handleSendVerification}
                   data-testid="send-verification-button"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#E31E24] text-white text-sm font-semibold hover:bg-[#B3141B] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="vb-btn-primary w-full min-h-[46px] px-4 py-2.5 text-sm disabled:opacity-60 cursor-pointer"
                 >
                   {verificationSending ? 'Sending Verification Email...' : 'Send Verification Email'}
                 </button>
@@ -273,7 +291,7 @@ export function AdminLoginScreen({
                     setVerificationSent(false);
                     setErrorMessage(null);
                   }}
-                  className="w-full min-h-[42px] px-4 py-2 rounded-md border border-[#D8CEBE] bg-[#F7F8FA] text-xs font-semibold text-[#111111] hover:border-[#E31E24] transition-colors cursor-pointer"
+                  className="vb-btn-outline w-full min-h-[42px] px-4 py-2 text-xs cursor-pointer"
                 >
                   Back to Sign In
                 </button>
@@ -288,13 +306,13 @@ export function AdminLoginScreen({
                 <div>
                   <label
                     htmlFor="admin-email"
-                    className="block text-xs font-semibold text-[#111111] mb-1.5"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5"
                   >
                     Staff Email
                   </label>
                   <div className="relative">
                     <Mail
-                      className="w-4 h-4 text-[#8C8277] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -309,7 +327,7 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="admin@victoriabutcheries.co.ke"
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#111111] placeholder:text-[#8C8277] focus:outline-none focus:border-[#E31E24] focus:ring-1 focus:ring-[#E31E24]"
+                      className="vb-input w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm rounded-xl"
                     />
                   </div>
                 </div>
@@ -318,7 +336,7 @@ export function AdminLoginScreen({
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label
                       htmlFor="admin-password"
-                      className="block text-xs font-semibold text-[#111111]"
+                      className="block text-xs font-semibold text-[var(--text-primary)]"
                     >
                       Password
                     </label>
@@ -330,7 +348,7 @@ export function AdminLoginScreen({
                         setResetSentEmail(null);
                       }}
                       data-testid="admin-forgot-password-button"
-                      className="text-xs font-semibold text-[#E31E24] hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[var(--brand-accent-ink)] hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -348,13 +366,13 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="Enter your password"
-                      className="w-full min-h-[44px] pl-3.5 pr-11 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#111111] placeholder:text-[#8C8277] focus:outline-none focus:border-[#E31E24] focus:ring-1 focus:ring-[#E31E24]"
+                      className="vb-input w-full min-h-[44px] pl-3.5 pr-11 py-2 text-sm rounded-xl"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded text-[#6B6157] hover:text-[#111111] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -369,7 +387,7 @@ export function AdminLoginScreen({
                   type="submit"
                   disabled={submitting}
                   data-testid="admin-signin-submit"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#E31E24] text-white text-sm font-semibold hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E31E24] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="vb-btn-primary w-full min-h-[46px] px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Signing in...' : 'Sign In to Admin Panel'}
                 </button>
@@ -384,13 +402,13 @@ export function AdminLoginScreen({
                 <div>
                   <label
                     htmlFor="admin-reset-email"
-                    className="block text-xs font-semibold text-[#111111] mb-1.5"
+                    className="block text-xs font-semibold text-[var(--text-primary)] mb-1.5"
                   >
                     Approved Staff Email
                   </label>
                   <div className="relative">
                     <Mail
-                      className="w-4 h-4 text-[#8C8277] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <input
@@ -405,7 +423,7 @@ export function AdminLoginScreen({
                         if (errorMessage) setErrorMessage(null);
                       }}
                       placeholder="admin@victoriabutcheries.co.ke"
-                      className="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm bg-white border border-[#D8CEBE] rounded-md text-[#111111] placeholder:text-[#8C8277] focus:outline-none focus:border-[#E31E24] focus:ring-1 focus:ring-[#E31E24]"
+                      className="vb-input w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm rounded-xl"
                     />
                   </div>
                 </div>
@@ -414,7 +432,7 @@ export function AdminLoginScreen({
                   type="submit"
                   disabled={submitting}
                   data-testid="admin-reset-submit"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-md bg-[#E31E24] text-white text-sm font-semibold hover:bg-[#B3141B] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E31E24] transition-colors disabled:opacity-60 cursor-pointer"
+                  className="vb-btn-primary w-full min-h-[46px] px-4 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
                 >
                   {submitting ? 'Sending Reset Link...' : 'Send Password Reset Email'}
                 </button>
@@ -427,14 +445,14 @@ export function AdminLoginScreen({
                     setResetSentEmail(null);
                   }}
                   data-testid="admin-back-to-signin"
-                  className="w-full min-h-[42px] px-4 py-2 rounded-md border border-[#D8CEBE] bg-[#F8F4EC] text-xs font-semibold text-[#171412] hover:border-[#B8935A] transition-colors cursor-pointer"
+                  className="vb-btn-outline w-full min-h-[42px] px-4 py-2 text-xs cursor-pointer"
                 >
                   Back to Sign In
                 </button>
               </form>
             )}
 
-            <div className="mt-6 pt-5 border-t border-[#EFE8DC] text-xs text-[#6B6157] leading-relaxed">
+            <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)] leading-relaxed">
               Public sign-up is disabled. Only accounts provisioned and approved by{' '}
               {BUSINESS_INFO.name} can access this panel.
             </div>
