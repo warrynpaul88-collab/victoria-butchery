@@ -81,6 +81,57 @@ service cloud.firestore {
         && (!('lowStockThresholdKg' in data) || (data.lowStockThresholdKg is number && data.lowStockThresholdKg >= 0 && data.lowStockThresholdKg <= 1000));
     }
 
+    // Validation Blueprint: OrderItem (bounded 1..25 items, strictly positive weightKg > 0)
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll([
+          'productId', 'productName', 'category', 'pricePerKg',
+          'weightKg', 'subtotalKes', 'prepNotes'
+        ])
+        && item.keys().hasOnly([
+          'productId', 'productName', 'category', 'pricePerKg',
+          'weightKg', 'subtotalKes', 'prepNotes'
+        ])
+        && item.productId is string && item.productId.size() >= 2 && item.productId.size() <= 64
+        && item.productName is string && item.productName.size() >= 2 && item.productName.size() <= 120
+        && item.category is string && item.category in ['Beef', 'Goat', 'Chicken', 'Pork']
+        && item.pricePerKg is number && item.pricePerKg >= 0 && item.pricePerKg <= 50000
+        && item.weightKg is number && item.weightKg > 0 && item.weightKg <= 5000
+        && item.subtotalKes is number && item.subtotalKes >= 0 && item.subtotalKes <= 10000000
+        && item.prepNotes is string && item.prepNotes.size() <= 160;
+    }
+
+    function isValidOrderItems(items) {
+      return items is list
+        && items.size() >= 1
+        && items.size() <= 25
+        && isValidOrderItem(items[0])
+        && (items.size() <= 1 || isValidOrderItem(items[1]))
+        && (items.size() <= 2 || isValidOrderItem(items[2]))
+        && (items.size() <= 3 || isValidOrderItem(items[3]))
+        && (items.size() <= 4 || isValidOrderItem(items[4]))
+        && (items.size() <= 5 || isValidOrderItem(items[5]))
+        && (items.size() <= 6 || isValidOrderItem(items[6]))
+        && (items.size() <= 7 || isValidOrderItem(items[7]))
+        && (items.size() <= 8 || isValidOrderItem(items[8]))
+        && (items.size() <= 9 || isValidOrderItem(items[9]))
+        && (items.size() <= 10 || isValidOrderItem(items[10]))
+        && (items.size() <= 11 || isValidOrderItem(items[11]))
+        && (items.size() <= 12 || isValidOrderItem(items[12]))
+        && (items.size() <= 13 || isValidOrderItem(items[13]))
+        && (items.size() <= 14 || isValidOrderItem(items[14]))
+        && (items.size() <= 15 || isValidOrderItem(items[15]))
+        && (items.size() <= 16 || isValidOrderItem(items[16]))
+        && (items.size() <= 17 || isValidOrderItem(items[17]))
+        && (items.size() <= 18 || isValidOrderItem(items[18]))
+        && (items.size() <= 19 || isValidOrderItem(items[19]))
+        && (items.size() <= 20 || isValidOrderItem(items[20]))
+        && (items.size() <= 21 || isValidOrderItem(items[21]))
+        && (items.size() <= 22 || isValidOrderItem(items[22]))
+        && (items.size() <= 23 || isValidOrderItem(items[23]))
+        && (items.size() <= 24 || isValidOrderItem(items[24]));
+    }
+
     // Validation Blueprint: Order (matches firebase-blueprint.json)
     function isValidOrder(data) {
       return data.keys().hasAll([
@@ -119,7 +170,7 @@ service cloud.firestore {
           'Evening (4:00 PM – 7:00 PM)'
         ]
         && data.channel is string && data.channel in ['whatsapp', 'email']
-        && data.items is list && data.items.size() <= 25 && (data.items.size() == 0 || data.items[0] is map)
+        && isValidOrderItems(data.items)
         && data.orderNotes is string && data.orderNotes.size() <= 500
         && data.status is string && data.status in ['New', 'Called', 'Confirmed', 'Delivered', 'Cancelled']
         && (!('subtotalKes' in data) || (data.subtotalKes is number && data.subtotalKes >= 0 && data.subtotalKes <= 10000000))

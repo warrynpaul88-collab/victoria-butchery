@@ -2,10 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CHAT_MAX_MESSAGE_LENGTH,
+  CHAT_WINDOW_MAX_MESSAGES,
+  CHAT_WINDOW_MS,
   countTotalUnreadForAdmin,
   detectNewIncomingCustomerMessages,
+  formatWaitDuration,
+  getChatWindowLimitStatus,
   getCooldownRemainingMs,
   mergeServerAndLocalMessages,
+  pruneChatWindowTimestamps,
   sortConversationsNewestFirst,
   validateChatMessageText,
   validateChatStartForm,
@@ -123,3 +128,31 @@ test('admin conversation sorting, total unread counts, and new-message alert det
   assert.equal(incoming.length, 1);
   assert.equal(incoming[0].id, 'c2');
 });
+
+test('chat rolling window enforces 20 messages per 10 minutes and prunes expired timestamps', () => {
+  const now = 1_000_000;
+  const expired = now - CHAT_WINDOW_MS - 1000;
+  const recent = Array.from({ length: 19 }, (_, idx) => now - (idx + 1) * 5000);
+
+  const pruned = pruneChatWindowTimestamps([expired, ...recent], now);
+  assert.equal(pruned.length, 19);
+
+  const underCap = getChatWindowLimitStatus([expired, ...recent], now);
+  assert.equal(underCap.allowed, true);
+  assert.equal(underCap.remainingMessages, 1);
+  assert.equal(underCap.retryAfterMs, 0);
+
+  const atCapTimestamps = Array.from(
+    { length: CHAT_WINDOW_MAX_MESSAGES },
+    (_, idx) => now - (CHAT_WINDOW_MAX_MESSAGES - idx) * 10_000
+  );
+  const capped = getChatWindowLimitStatus(atCapTimestamps, now);
+  assert.equal(capped.allowed, false);
+  assert.equal(capped.remainingMessages, 0);
+  assert.ok(capped.retryAfterMs > 0);
+
+  assert.equal(formatWaitDuration(4500), '5s');
+  assert.equal(formatWaitDuration(120_000), '2m');
+  assert.equal(formatWaitDuration(125_000), '2m 5s');
+});
+

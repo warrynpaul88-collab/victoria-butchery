@@ -20,11 +20,14 @@ import {
   getDefaultCutForCategory,
   getLowStockCategories,
   getNextTabIndex,
+  getOrderCooldownRemainingMs,
   getProductsForCategory,
   getProductStockStatus,
   getVisibleProducts,
+  isHoneypotTriggered,
   normalizeKenyanPhone,
   normalizeOrderStatus,
+  ORDER_COOLDOWN_MS,
   resolveHorizontalSwipe,
   restoreStockForItems,
   validateCheckoutForm,
@@ -510,6 +513,20 @@ test('tab keyboard navigation wraps cleanly and horizontal swipe ignores vertica
   assert.equal(resolveHorizontalSwipe(-24, 4), null);
   assert.equal(resolveHorizontalSwipe(-55, 80), null);
 });
+
+test('order rate limit enforces 60s cooldown and honeypot triggers only when populated', () => {
+  assert.equal(ORDER_COOLDOWN_MS, 60_000);
+  assert.equal(getOrderCooldownRemainingMs(null, 100_000), 0);
+  assert.equal(getOrderCooldownRemainingMs(80_000, 100_000), 40_000);
+  assert.equal(getOrderCooldownRemainingMs(40_000, 100_000), 0);
+  assert.equal(getOrderCooldownRemainingMs(10_000, 100_000), 0);
+
+  assert.equal(isHoneypotTriggered(''), false);
+  assert.equal(isHoneypotTriggered('   '), false);
+  assert.equal(isHoneypotTriggered(undefined), false);
+  assert.equal(isHoneypotTriggered('https://spam.example'), true);
+});
+
 
 
 

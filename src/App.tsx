@@ -20,7 +20,9 @@ import { ScrollProgressBar } from './components/ScrollProgressBar';
 import { TickerStrip } from './components/TickerStrip';
 import { Toast } from './components/Toast';
 import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
+import { useTheme } from './contexts/ThemeContext';
 import { formatKg, getVisibleProducts } from './lib/butcheryLogic';
+import { syncRouteSeoMetadata } from './lib/siteConfig';
 import { useButcheryStore } from './store/useButcheryStore';
 import type { CheckoutFormInput, ClientType, MeatCategory, Order, Product } from './types';
 
@@ -40,6 +42,8 @@ export function App() {
     authReady,
     isFirebaseAdmin,
     adminCheckLoading,
+    ordersLiveConnected,
+    isBrowserOnline,
     ordersLoading,
     ordersError,
     productsLoading,
@@ -77,6 +81,13 @@ export function App() {
       setToastMessage(null);
     }, 3800);
   }, []);
+
+  const { setThemeScope } = useTheme();
+
+  useEffect(() => {
+    syncRouteSeoMetadata(route);
+    setThemeScope(route === 'admin' ? 'admin' : 'public');
+  }, [route, setThemeScope]);
 
   useEffect(() => {
     const onPopState = () => setRoute(getRouteFromPath());
@@ -144,6 +155,8 @@ export function App() {
             authReady={authReady}
             isFirebaseAdmin={isFirebaseAdmin}
             adminCheckLoading={adminCheckLoading}
+            ordersLiveConnected={ordersLiveConnected}
+            isBrowserOnline={isBrowserOnline}
             ordersLoading={ordersLoading}
             ordersError={ordersError}
             productsLoading={productsLoading}

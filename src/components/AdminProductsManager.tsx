@@ -147,22 +147,26 @@ export function AdminProductsManager({
                   disabled={isUpdating}
                   onClick={() => handleToggle(product)}
                   aria-label={`Toggle availability for ${product.name}`}
-                  className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-50 ${
-                    isAvailable ? 'bg-[var(--brand-primary)]' : 'bg-stone-400 dark:bg-zinc-600'
-                  }`}
+                  className="min-h-[44px] min-w-[56px] inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] rounded-full disabled:opacity-50"
                 >
                   <span
-                    className={`pointer-events-none inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                      isAvailable ? 'translate-x-7' : 'translate-x-0'
+                    className={`relative inline-flex h-7 w-14 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
+                      isAvailable ? 'bg-[var(--brand-primary)]' : 'bg-stone-400 dark:bg-zinc-600'
                     }`}
                   >
-                    {isUpdating ? (
-                      <span className="w-3 h-3 border-2 border-[var(--brand-primary)] border-t-transparent rounded-full animate-spin" />
-                    ) : isAvailable ? (
-                      <Check className="w-3 h-3 text-[var(--brand-primary)]" />
-                    ) : (
-                      <Power className="w-3 h-3 text-stone-500" />
-                    )}
+                    <span
+                      className={`pointer-events-none inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                        isAvailable ? 'translate-x-7' : 'translate-x-0'
+                      }`}
+                    >
+                      {isUpdating ? (
+                        <span className="w-3 h-3 border-2 border-[var(--brand-primary)] border-t-transparent rounded-full animate-spin" />
+                      ) : isAvailable ? (
+                        <Check className="w-3 h-3 text-[var(--brand-primary)]" />
+                      ) : (
+                        <Power className="w-3 h-3 text-stone-500" />
+                      )}
+                    </span>
                   </span>
                 </button>
               </div>

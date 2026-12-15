@@ -12,8 +12,16 @@ import {
   X,
 } from 'lucide-react';
 import { useCustomerChat } from '../hooks/useCustomerChat';
-import { buildWhatsAppInquiryUrl, BUSINESS_INFO } from '../lib/butcheryLogic';
-import { CHAT_MAX_MESSAGE_LENGTH, formatChatTimestamp } from '../lib/chatLogic';
+import {
+  buildWhatsAppInquiryUrl,
+  BUSINESS_INFO,
+  isHoneypotTriggered,
+} from '../lib/butcheryLogic';
+import {
+  CHAT_MAX_MESSAGE_LENGTH,
+  formatChatTimestamp,
+  formatWaitDuration,
+} from '../lib/chatLogic';
 import type { ChatStartValidationErrors } from '../types';
 import { BrandEmblem } from './BrandEmblem';
 import { FloatingWhatsAppButton } from './FloatingWhatsAppButton';
@@ -24,8 +32,10 @@ export function LiveChatWidget() {
   const [view, setView] = useState<WidgetView>('closed');
   const [nameInput, setNameInput] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
+  const [startWebsiteTrap, setStartWebsiteTrap] = useState('');
   const [formErrors, setFormErrors] = useState<ChatStartValidationErrors>({});
   const [draftMessage, setDraftMessage] = useState('');
+  const [composerWebsiteTrap, setComposerWebsiteTrap] = useState('');
   const [composerError, setComposerError] = useState<string | null>(null);
 
   const [mobileViewport, setMobileViewport] = useState<{
@@ -51,6 +61,7 @@ export function LiveChatWidget() {
     startingChat,
     setupError,
     cooldownRemainingMs,
+    windowLimitRemainingMs,
     unreadCount,
     clearSetupError,
     startChat,
@@ -146,6 +157,9 @@ export function LiveChatWidget() {
 
   const handleStartSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isHoneypotTriggered(startWebsiteTrap)) {
+      return;
+    }
     clearSetupError();
     const res = await startChat({
       customerName: nameInput,
@@ -157,12 +171,16 @@ export function LiveChatWidget() {
     }
     setFormErrors({});
     if (res.ok) {
+      setStartWebsiteTrap('');
       window.setTimeout(() => composerRef.current?.focus(), 60);
     }
   };
 
   const handleSendSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (isHoneypotTriggered(composerWebsiteTrap)) {
+      return;
+    }
     setComposerError(null);
     const currentText = draftMessage;
     const res = await sendMessage(currentText);
@@ -171,6 +189,7 @@ export function LiveChatWidget() {
       return;
     }
     setDraftMessage('');
+    setComposerWebsiteTrap('');
   };
 
   const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -185,6 +204,7 @@ export function LiveChatWidget() {
     `Enquiry — ${BUSINESS_INFO.name}`
   )}`;
   const cooldownSeconds = Math.ceil(cooldownRemainingMs / 1000);
+  const isRateLimited = cooldownRemainingMs > 0 || windowLimitRemainingMs > 0;
   const charsLeft = CHAT_MAX_MESSAGE_LENGTH - draftMessage.length;
 
   return (
@@ -407,10 +427,26 @@ export function LiveChatWidget() {
 
                 <form
                   onSubmit={handleStartSubmit}
-                  className="mt-3.5 space-y-3"
+                  className="mt-3.5 space-y-3 relative"
                   data-testid="live-chat-start-form"
                   noValidate
                 >
+                  {/* Hidden anti-spam honeypot field */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+                  >
+                    <label htmlFor="live-chat-start-website">Company Website</label>
+                    <input
+                      id="live-chat-start-website"
+                      name="companyWebsite"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={startWebsiteTrap}
+                      onChange={(e) => setStartWebsiteTrap(e.target.value)}
+                    />
+                  </div>
                   <div>
                     <label
                       htmlFor="live-chat-name"
@@ -595,9 +631,26 @@ export function LiveChatWidget() {
               {/* Keyboard-Safe Bottom Composer */}
               <form
                 onSubmit={handleSendSubmit}
-                className="shrink-0 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-colors duration-200"
+                className="shrink-0 bg-[var(--bg-surface)] border-t border-[var(--border-subtle)] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-colors duration-200 relative"
                 data-testid="live-chat-composer"
               >
+                {/* Hidden anti-spam honeypot field */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+                >
+                  <label htmlFor="live-chat-composer-website">Company Website</label>
+                  <input
+                    id="live-chat-composer-website"
+                    name="companyWebsite"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={composerWebsiteTrap}
+                    onChange={(e) => setComposerWebsiteTrap(e.target.value)}
+                  />
+                </div>
+
                 {composerError && (
                   <p
                     role="alert"
@@ -631,21 +684,27 @@ export function LiveChatWidget() {
 
                   <button
                     type="submit"
-                    disabled={draftMessage.trim().length === 0 || cooldownRemainingMs > 0}
+                    disabled={draftMessage.trim().length === 0 || isRateLimited}
                     aria-label="Send message"
                     data-testid="live-chat-send"
                     className="vb-btn-primary shrink-0 min-h-[44px] min-w-[44px] px-4 disabled:opacity-45 disabled:cursor-not-allowed text-sm cursor-pointer"
                   >
                     <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="sr-only sm:not-sr-only">
-                      {cooldownRemainingMs > 0 ? `${cooldownSeconds}s` : 'Send'}
+                      {windowLimitRemainingMs > 0
+                        ? formatWaitDuration(windowLimitRemainingMs)
+                        : cooldownRemainingMs > 0
+                        ? `${cooldownSeconds}s`
+                        : 'Send'}
                     </span>
                   </button>
                 </div>
 
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                   <span>
-                    {cooldownRemainingMs > 0
+                    {windowLimitRemainingMs > 0
+                      ? `Message limit reached (20/10 min). Wait ${formatWaitDuration(windowLimitRemainingMs)}`
+                      : cooldownRemainingMs > 0
                       ? `Please wait ${cooldownSeconds}s before sending again`
                       : 'Press Enter to send'}
                   </span>

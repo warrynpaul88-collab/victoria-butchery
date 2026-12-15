@@ -631,3 +631,43 @@ export function resolveHorizontalSwipe(
   if (absX <= absY * 1.2) return null;
   return deltaX < 0 ? 'next' : 'prev';
 }
+
+export const ORDER_COOLDOWN_MS = 60_000;
+export const ORDER_COOLDOWN_STORAGE_KEY = 'vbl.lastOrderAtMs.v1';
+
+export function getOrderCooldownRemainingMs(
+  lastSubmittedAtMs: number | null,
+  nowMs: number = Date.now(),
+  cooldownMs: number = ORDER_COOLDOWN_MS
+): number {
+  if (!lastSubmittedAtMs || !Number.isFinite(lastSubmittedAtMs)) return 0;
+  const elapsed = nowMs - lastSubmittedAtMs;
+  if (elapsed >= cooldownMs) return 0;
+  return Math.max(0, cooldownMs - elapsed);
+}
+
+export function readLastOrderSubmittedAtMs(): number | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(ORDER_COOLDOWN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function recordOrderSubmittedTimestamp(nowMs: number = Date.now()): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(ORDER_COOLDOWN_STORAGE_KEY, String(nowMs));
+  } catch {
+    // Ignore storage quota errors in private browsing
+  }
+}
+
+export function isHoneypotTriggered(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+

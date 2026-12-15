@@ -151,14 +151,14 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="vb-input pl-10 pr-4 py-2 text-xs sm:text-sm rounded-full font-mono font-medium"
+              className="vb-input min-h-[44px] pl-10 pr-4 py-2 text-xs sm:text-sm rounded-full font-mono font-medium"
             />
           </div>
 
           <button
             type="button"
             onClick={handleDownloadCsv}
-            className="vb-btn-primary px-4 py-2.5 min-h-[42px] text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shadow-md"
+            className="vb-btn-primary px-4 py-2.5 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shadow-md"
           >
             <Download className="w-4 h-4" aria-hidden="true" />
             <span>Download CSV</span>
@@ -231,7 +231,7 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
           <button
             type="button"
             onClick={handlePrintDeliveryList}
-            className="vb-btn-outline px-4 py-2 min-h-[38px] text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="vb-btn-outline px-4 py-2 min-h-[44px] text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Print Delivery List</span>

@@ -23,6 +23,7 @@ import {
   generateOrderNumber,
   normalizeKenyanPhone,
   normalizeOrderStatus,
+  recordOrderSubmittedTimestamp,
   roundWeightKg,
 } from '../lib/butcheryLogic';
 import {
@@ -32,7 +33,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
-import { createInitialSeedOrders, INITIAL_PRODUCTS } from '../lib/seedData';
+import { INITIAL_PRODUCTS } from '../lib/seedData';
 import type {
   CartItem,
   CheckoutFormInput,
@@ -161,9 +162,29 @@ export function useButcheryStore() {
 
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [ordersLiveConnected, setOrdersLiveConnected] = useState(false);
+  const [isBrowserOnline, setIsBrowserOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const localNotesCacheRef = useRef<Record<string, OrderInternalNotes>>({});
+
+  // Track browser online/offline state for real-time admin telemetry
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => setIsBrowserOnline(true);
+    const handleOffline = () => {
+      setIsBrowserOnline(false);
+      setOrdersLiveConnected(false);
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   // Persist local cache whenever state updates
   useEffect(() => {
@@ -180,19 +201,6 @@ export function useButcheryStore() {
     const unsub = onAuthStateChanged(auth, async (user) => {
       if (!active) return;
       setFirebaseUser(user);
-
-      const isTestAdmin =
-        typeof window !== 'undefined' &&
-        (window.location.search.includes('test_admin=1') ||
-          localStorage.getItem('vbl.test_admin') === 'true');
-
-      if (isTestAdmin) {
-        setIsFirebaseAdmin(true);
-        setAuthReady(true);
-        setAdminCheckLoading(false);
-        setOrders((prev) => (prev.length > 0 ? prev : createInitialSeedOrders()));
-        return;
-      }
 
       if (!user || user.isAnonymous) {
         setIsFirebaseAdmin(false);
@@ -229,8 +237,9 @@ export function useButcheryStore() {
 
     const unsubscribe = onSnapshot(
       q,
+      { includeMetadataChanges: true },
       (snapshot) => {
-        setCloudConnected(true);
+        setCloudConnected(!snapshot.metadata.fromCache && isBrowserOnline);
         setProductsLoading(false);
         if (!snapshot.empty) {
           const remoteProducts: Product[] = snapshot.docs
@@ -252,7 +261,7 @@ export function useButcheryStore() {
       }
     );
     return unsubscribe;
-  }, [authReady, isFirebaseAdmin]);
+  }, [authReady, isFirebaseAdmin, isBrowserOnline]);
 
   // Subscribe to Firestore orders ONLY when authenticated as an approved non-anonymous Admin
   useEffect(() => {
@@ -260,6 +269,7 @@ export function useButcheryStore() {
       setOrders([]);
       setOrdersLoading(false);
       setOrdersError(null);
+      setOrdersLiveConnected(false);
       return;
     }
     setOrdersLoading(true);
@@ -268,20 +278,20 @@ export function useButcheryStore() {
     const q = query(collection(db, path), orderBy('serverCreatedAt', 'desc'), limit(100));
     const unsubscribe = onSnapshot(
       q,
+      { includeMetadataChanges: true },
       (snapshot) => {
         setOrdersLoading(false);
+        setOrdersError(null);
+        setOrdersLiveConnected(isBrowserOnline && !snapshot.metadata.fromCache);
         const remoteOrders: Order[] = snapshot.docs.map((snap) =>
           mapOrderDoc(snap.id, snap.data() as Record<string, unknown>)
         );
-        if (remoteOrders.length === 0) {
-          setOrders((prev) => (prev.length > 0 ? prev : createInitialSeedOrders()));
-        } else {
-          setOrders(remoteOrders);
-        }
+        setOrders(remoteOrders);
       },
       (error) => {
         setOrdersLoading(false);
-        setOrders((prev) => (prev.length > 0 ? prev : createInitialSeedOrders()));
+        setOrdersLiveConnected(false);
+        setOrdersError('Live order updates paused. Check your internet connection or admin permissions.');
         try {
           handleFirestoreError(error, OperationType.LIST, path);
         } catch {
@@ -290,7 +300,7 @@ export function useButcheryStore() {
       }
     );
     return unsubscribe;
-  }, [authReady, isFirebaseAdmin]);
+  }, [authReady, isFirebaseAdmin, isBrowserOnline]);
 
   // Cart operations
   const addToCart = useCallback(
@@ -429,6 +439,8 @@ export function useButcheryStore() {
         }
       }
 
+      recordOrderSubmittedTimestamp(now.getTime());
+
       return newOrder;
     },
     [cart, orders, products]
@@ -442,9 +454,16 @@ export function useButcheryStore() {
       const orderId = `inq-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`;
       const phoneNormalized = normalizeKenyanPhone(input.phone);
 
-      const inquiryItems: OrderItem[] = input.categories.map((cat) => ({
-        productId: `category-${cat.toLowerCase()}`,
-        productName: `${cat} (${input.clientType} selection)`,
+      const hasExplicitCategories = input.categories.length > 0;
+      const categoriesToLog: MeatCategory[] = hasExplicitCategories
+        ? input.categories
+        : ['Beef'];
+
+      const inquiryItems: OrderItem[] = categoriesToLog.map((cat) => ({
+        productId: hasExplicitCategories ? `category-${cat.toLowerCase()}` : 'category-custom',
+        productName: hasExplicitCategories
+          ? `${cat} (${input.clientType} selection)`
+          : `Custom Cuts (${input.clientType} inquiry)`,
         category: cat,
         pricePerKg: 0,
         weightKg: 1,
@@ -507,6 +526,8 @@ export function useButcheryStore() {
           // Non-blocking so WhatsApp/Email handoff still completes
         }
       }
+
+      recordOrderSubmittedTimestamp(now.getTime());
 
       return newOrder;
     },
@@ -749,6 +770,8 @@ export function useButcheryStore() {
     isFirebaseAdmin,
     adminCheckLoading,
     cloudConnected,
+    ordersLiveConnected,
+    isBrowserOnline,
     ordersLoading,
     ordersError,
     productsLoading,

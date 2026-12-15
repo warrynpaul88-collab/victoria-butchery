@@ -74,12 +74,16 @@ function mapConversationDoc(id: string, data: Record<string, unknown>): ChatConv
 interface UseAdminChatsOptions {
   isFirebaseAdmin: boolean;
   firebaseUser: User | null;
+  soundMuted?: boolean;
+  onNewCustomerMessages?: (chats: ChatConversation[]) => void;
   onOpenMessagesTab?: (chatId: string) => void;
 }
 
 export function useAdminChats({
   isFirebaseAdmin,
   firebaseUser,
+  soundMuted = false,
+  onNewCustomerMessages,
   onOpenMessagesTab,
 }: UseAdminChatsOptions) {
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
@@ -100,13 +104,25 @@ export function useAdminChats({
   const [notificationPermission, setNotificationPermission] =
     useState<BrowserNotificationSupport>(() => getBrowserNotificationPermission());
 
+  const [liveChatsConnected, setLiveChatsConnected] = useState(false);
+
   const previousUnreadMapRef = useRef<Map<string, number> | null>(null);
   const alertsEnabledRef = useRef(alertsEnabled);
+  const soundMutedRef = useRef(soundMuted);
+  const onNewCustomerMessagesRef = useRef(onNewCustomerMessages);
   const onOpenMessagesTabRef = useRef(onOpenMessagesTab);
 
   useEffect(() => {
     alertsEnabledRef.current = alertsEnabled;
   }, [alertsEnabled]);
+
+  useEffect(() => {
+    soundMutedRef.current = soundMuted;
+  }, [soundMuted]);
+
+  useEffect(() => {
+    onNewCustomerMessagesRef.current = onNewCustomerMessages;
+  }, [onNewCustomerMessages]);
 
   useEffect(() => {
     onOpenMessagesTabRef.current = onOpenMessagesTab;
@@ -119,6 +135,7 @@ export function useAdminChats({
       setSelectedChatId(null);
       setServerMessages([]);
       setLocalPendingMessages([]);
+      setLiveChatsConnected(false);
       previousUnreadMapRef.current = null;
       return;
     }
@@ -134,30 +151,38 @@ export function useAdminChats({
 
     const unsubscribe = onSnapshot(
       chatsQuery,
+      { includeMetadataChanges: true },
       (snapshot) => {
         setLoadingConversations(false);
+        setListenerError(null);
+        setLiveChatsConnected(!snapshot.metadata.fromCache);
         const mapped = sortConversationsNewestFirst(
           snapshot.docs.map((snap) =>
             mapConversationDoc(snap.id, snap.data() as Record<string, unknown>)
           )
         );
 
-        // Trigger opt-in sound + browser notification for genuinely new customer messages
+        // Trigger chime + browser notifications + bell feed for genuinely new customer messages
         const newlyIncoming = detectNewIncomingCustomerMessages(
           previousUnreadMapRef.current,
           mapped
         );
-        if (newlyIncoming.length > 0 && alertsEnabledRef.current) {
-          playAdminChatChime();
-          const latest = newlyIncoming[0];
-          showAdminBrowserNotification(
-            latest.customerName,
-            latest.lastMessageText || 'Sent a new message',
-            () => {
-              setSelectedChatId(latest.id);
-              onOpenMessagesTabRef.current?.(latest.id);
-            }
-          );
+        if (newlyIncoming.length > 0) {
+          onNewCustomerMessagesRef.current?.(newlyIncoming);
+          if (!soundMutedRef.current) {
+            playAdminChatChime();
+          }
+          if (alertsEnabledRef.current) {
+            const latest = newlyIncoming[0];
+            showAdminBrowserNotification(
+              latest.customerName,
+              latest.lastMessageText || 'Sent a new message',
+              () => {
+                setSelectedChatId(latest.id);
+                onOpenMessagesTabRef.current?.(latest.id);
+              }
+            );
+          }
         }
 
         const nextUnreadMap = new Map<string, number>();
@@ -169,6 +194,7 @@ export function useAdminChats({
       },
       (error) => {
         setLoadingConversations(false);
+        setLiveChatsConnected(false);
         setListenerError(
           error instanceof Error
             ? 'Unable to load customer messages. Verify your Google admin account permissions.'
@@ -401,6 +427,7 @@ export function useAdminChats({
     activeMessages,
     totalUnreadCount,
     loadingConversations,
+    liveChatsConnected,
     listenerError,
     alertsEnabled,
     notificationPermission,

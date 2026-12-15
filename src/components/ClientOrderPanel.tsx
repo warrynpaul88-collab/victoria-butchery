@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Mail, MessageCircle, ShoppingBag, X } from 'lucide-react';
+import { CheckCircle2, Clock, Mail, MessageCircle, ShoppingBag, X } from 'lucide-react';
 import {
   buildClientOrderEmailUrl,
   buildClientOrderWhatsAppUrl,
+  buildWhatsAppInquiryUrl,
   BUSINESS_INFO,
   CLIENT_TYPES,
   DELIVERY_ZONES,
+  getOrderCooldownRemainingMs,
+  isHoneypotTriggered,
   MEAT_CATEGORIES,
+  ORDER_COOLDOWN_MS,
+  readLastOrderSubmittedAtMs,
   validateClientOrderInquiry,
 } from '../lib/butcheryLogic';
 import type {
@@ -86,6 +91,9 @@ export function ClientOrderPanel({
   const [categories, setCategories] = useState<MeatCategory[]>(['Beef']);
   const [orderNotes, setOrderNotes] = useState('');
   const [channel, setChannel] = useState<DispatchChannel>('whatsapp');
+  const [websiteTrap, setWebsiteTrap] = useState('');
+  const [cooldownRemainingMs, setCooldownRemainingMs] = useState(0);
+  const [rateLimitNotice, setRateLimitNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<ClientOrderValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedOrderNumber, setSubmittedOrderNumber] = useState<string | null>(null);
@@ -98,6 +106,25 @@ export function ClientOrderPanel({
     setSubmittedRequest(null);
     setSubmittedOrderNumber(null);
     setErrors({});
+    setWebsiteTrap('');
+  }, [clientType]);
+
+  useEffect(() => {
+    if (!clientType) return;
+    const syncCooldown = () => {
+      const remaining = getOrderCooldownRemainingMs(
+        readLastOrderSubmittedAtMs(),
+        Date.now(),
+        ORDER_COOLDOWN_MS
+      );
+      setCooldownRemainingMs(remaining);
+      if (remaining <= 0) {
+        setRateLimitNotice(null);
+      }
+    };
+    syncCooldown();
+    const timer = window.setInterval(syncCooldown, 500);
+    return () => window.clearInterval(timer);
   }, [clientType]);
 
   useEffect(() => {
@@ -112,6 +139,7 @@ export function ClientOrderPanel({
   if (!clientType) return null;
 
   const copy = CLIENT_TYPE_COPY[selectedType];
+  const cooldownSeconds = Math.ceil(cooldownRemainingMs / 1000);
 
   const toggleCategory = (cat: MeatCategory) => {
     setCategories((prev) =>
@@ -121,6 +149,26 @@ export function ClientOrderPanel({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Bot honeypot check: silently abort if automated filler populated the hidden input
+    if (isHoneypotTriggered(websiteTrap)) {
+      return;
+    }
+
+    const remaining = getOrderCooldownRemainingMs(
+      readLastOrderSubmittedAtMs(),
+      Date.now(),
+      ORDER_COOLDOWN_MS
+    );
+    if (remaining > 0) {
+      const secs = Math.ceil(remaining / 1000);
+      setCooldownRemainingMs(remaining);
+      setRateLimitNotice(
+        `Please wait ${secs}s before sending another order request so we can prevent duplicates.`
+      );
+      return;
+    }
+
     const payload: ClientOrderInquiryInput = {
       clientType: selectedType,
       contactName,
@@ -135,11 +183,13 @@ export function ClientOrderPanel({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    setRateLimitNotice(null);
     setSubmitting(true);
     try {
       const createdOrder = await onSubmitInquiryOrder(payload);
       setSubmittedOrderNumber(createdOrder.orderNumber);
       setSubmittedRequest(payload);
+      setWebsiteTrap('');
       onNotify(
         `${selectedType} order ${createdOrder.orderNumber} received. You can also send it via WhatsApp or Email.`
       );
@@ -324,8 +374,25 @@ export function ClientOrderPanel({
               id="client-order-form"
               onSubmit={handleSubmit}
               noValidate
-              className="space-y-4"
+              className="space-y-4 relative"
             >
+              {/* Hidden anti-spam honeypot field */}
+              <div
+                aria-hidden="true"
+                className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+              >
+                <label htmlFor="client-company-website">Company Website</label>
+                <input
+                  id="client-company-website"
+                  name="companyWebsite"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={websiteTrap}
+                  onChange={(e) => setWebsiteTrap(e.target.value)}
+                />
+              </div>
+
               <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
                 {copy.subtitle}
               </p>
@@ -553,14 +620,52 @@ export function ClientOrderPanel({
 
         {/* Sticky Footer CTA */}
         {!submittedRequest && (
-          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
+          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-2.5">
+            {(cooldownSeconds > 0 || rateLimitNotice) && (
+              <div
+                role="status"
+                data-testid="client-order-cooldown-notice"
+                className="rounded-xl bg-[var(--brand-surface-tint)] border border-[var(--brand-gold)]/45 px-3.5 py-2.5 text-xs text-[var(--text-primary)] flex items-start gap-2"
+              >
+                <Clock className="w-4 h-4 text-[var(--brand-red-ink)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {rateLimitNotice ??
+                      `You recently submitted an order. Please wait ${cooldownSeconds}s before submitting again.`}
+                  </p>
+                  <p className="mt-1 text-[var(--text-secondary)]">
+                    For urgent dispatch,{' '}
+                    <a
+                      href={`tel:+${BUSINESS_INFO.primaryWhatsApp}`}
+                      className="font-semibold underline text-[var(--brand-red-ink)]"
+                    >
+                      call {BUSINESS_INFO.primaryPhoneDisplay}
+                    </a>{' '}
+                    or{' '}
+                    <a
+                      href={buildWhatsAppInquiryUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold underline text-[var(--brand-red-ink)]"
+                    >
+                      WhatsApp us
+                    </a>
+                    .
+                  </p>
+                </div>
+              </div>
+            )}
             <button
               type="submit"
               form="client-order-form"
-              disabled={submitting}
-              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
+              disabled={submitting || cooldownSeconds > 0}
+              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
-              {submitting ? 'Logging Your Request...' : copy.submitLabel}
+              {submitting
+                ? 'Logging Your Request...'
+                : cooldownSeconds > 0
+                ? `Please wait ${cooldownSeconds}s before ordering again`
+                : copy.submitLabel}
             </button>
           </div>
         )}

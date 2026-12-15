@@ -175,11 +175,11 @@ export function AdminLoginScreen({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <ThemeToggleButton testId="admin-login-theme-toggle" />
+            <ThemeToggleButton size="touch" testId="admin-login-theme-toggle" />
             <button
               type="button"
               onClick={onBackToStore}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--brand-gold)] text-xs font-semibold text-white hover:bg-[var(--brand-primary)] transition-colors duration-200 cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[var(--brand-gold)] text-xs font-semibold text-white hover:bg-[var(--brand-primary)] transition-colors duration-200 cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Back to Storefront</span>

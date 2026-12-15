@@ -7,6 +7,8 @@ import type {
 
 export const CHAT_MAX_MESSAGE_LENGTH = 600;
 export const CHAT_COOLDOWN_MS = 3000;
+export const CHAT_WINDOW_MS = 10 * 60 * 1000;
+export const CHAT_WINDOW_MAX_MESSAGES = 20;
 
 export function validateChatStartForm(
   input: ChatStartFormInput
@@ -49,6 +51,57 @@ export function getCooldownRemainingMs(
   const elapsed = nowMs - lastSentAtMs;
   if (elapsed >= cooldownMs) return 0;
   return Math.max(0, cooldownMs - elapsed);
+}
+
+export function pruneChatWindowTimestamps(
+  timestampsMs: number[],
+  nowMs: number = Date.now(),
+  windowMs: number = CHAT_WINDOW_MS
+): number[] {
+  const cutoff = nowMs - windowMs;
+  return timestampsMs
+    .filter((ts) => Number.isFinite(ts) && ts > cutoff && ts <= nowMs + 60_000)
+    .sort((a, b) => a - b);
+}
+
+export function getChatWindowLimitStatus(
+  timestampsMs: number[],
+  nowMs: number = Date.now(),
+  maxMessages: number = CHAT_WINDOW_MAX_MESSAGES,
+  windowMs: number = CHAT_WINDOW_MS
+): {
+  allowed: boolean;
+  recentTimestamps: number[];
+  remainingMessages: number;
+  retryAfterMs: number;
+} {
+  const recentTimestamps = pruneChatWindowTimestamps(timestampsMs, nowMs, windowMs);
+  if (recentTimestamps.length < maxMessages) {
+    return {
+      allowed: true,
+      recentTimestamps,
+      remainingMessages: maxMessages - recentTimestamps.length,
+      retryAfterMs: 0,
+    };
+  }
+  const oldestRelevantIndex = recentTimestamps.length - maxMessages;
+  const oldestRelevantTs = recentTimestamps[oldestRelevantIndex];
+  const retryAfterMs = Math.max(0, oldestRelevantTs + windowMs - nowMs);
+  return {
+    allowed: retryAfterMs <= 0,
+    recentTimestamps,
+    remainingMessages: 0,
+    retryAfterMs,
+  };
+}
+
+export function formatWaitDuration(waitMs: number): string {
+  const totalSeconds = Math.max(1, Math.ceil(waitMs / 1000));
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  if (mins === 0) return `${secs}s`;
+  if (secs === 0) return `${mins}m`;
+  return `${mins}m ${secs}s`;
 }
 
 /**

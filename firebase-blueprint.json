@@ -173,7 +173,9 @@
         },
         "items": {
           "type": "array",
-          "description": "Bounded list of up to 25 itemized cuts in the order"
+          "minItems": 1,
+          "maxItems": 25,
+          "description": "Bounded non-empty list of 1 to 25 itemized cuts in the order, each with positive weightKg > 0"
         },
         "orderNotes": {
           "type": "string",

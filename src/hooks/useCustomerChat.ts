@@ -17,9 +17,14 @@ import {
 } from 'firebase/firestore';
 import {
   CHAT_COOLDOWN_MS,
+  CHAT_WINDOW_MAX_MESSAGES,
+  CHAT_WINDOW_MS,
   createChatMessageId,
+  formatWaitDuration,
+  getChatWindowLimitStatus,
   getCooldownRemainingMs,
   mergeServerAndLocalMessages,
+  pruneChatWindowTimestamps,
   validateChatMessageText,
   validateChatStartForm,
 } from '../lib/chatLogic';
@@ -32,10 +37,33 @@ import type {
 } from '../types';
 
 const CHAT_PROFILE_STORAGE_KEY = 'vbl.chat.profile.v1';
+const CHAT_WINDOW_TIMESTAMPS_KEY = 'vbl.chat.windowTimestamps.v1';
 
 interface StoredChatProfile {
   customerName: string;
   customerPhone: string;
+}
+
+function readWindowTimestamps(): number[] {
+  try {
+    const raw = localStorage.getItem(CHAT_WINDOW_TIMESTAMPS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return pruneChatWindowTimestamps(
+      parsed.filter((val): val is number => typeof val === 'number')
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeWindowTimestamps(timestamps: number[]): void {
+  try {
+    localStorage.setItem(CHAT_WINDOW_TIMESTAMPS_KEY, JSON.stringify(timestamps));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 function readStoredProfile(): StoredChatProfile | null {
@@ -136,6 +164,10 @@ export function useCustomerChat(isChatPanelOpen: boolean) {
   const [setupError, setSetupError] = useState<string | null>(null);
   const [lastSentAtMs, setLastSentAtMs] = useState<number | null>(null);
   const [cooldownRemainingMs, setCooldownRemainingMs] = useState(0);
+  const [windowTimestamps, setWindowTimestamps] = useState<number[]>(() =>
+    readWindowTimestamps()
+  );
+  const [windowLimitRemainingMs, setWindowLimitRemainingMs] = useState(0);
 
   const markingReadRef = useRef(false);
 
@@ -260,6 +292,36 @@ export function useCustomerChat(isChatPanelOpen: boolean) {
     }, 250);
     return () => window.clearInterval(timer);
   }, [lastSentAtMs]);
+
+  // Rolling 10-minute message cap countdown ticker
+  useEffect(() => {
+    const syncWindowLimit = () => {
+      const status = getChatWindowLimitStatus(
+        windowTimestamps,
+        Date.now(),
+        CHAT_WINDOW_MAX_MESSAGES,
+        CHAT_WINDOW_MS
+      );
+      setWindowLimitRemainingMs(status.retryAfterMs);
+      return status.retryAfterMs;
+    };
+
+    if (syncWindowLimit() <= 0) return;
+
+    const timer = window.setInterval(() => {
+      const left = syncWindowLimit();
+      if (left <= 0) {
+        setWindowTimestamps((prev) => {
+          const pruned = pruneChatWindowTimestamps(prev, Date.now(), CHAT_WINDOW_MS);
+          writeWindowTimestamps(pruned);
+          return pruned;
+        });
+        window.clearInterval(timer);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [windowTimestamps]);
 
   const messages = useMemo(
     () => mergeServerAndLocalMessages(serverMessages, localPendingMessages),
@@ -394,7 +456,17 @@ export function useCustomerChat(isChatPanelOpen: boolean) {
         });
 
         await batch.commit();
-        setLastSentAtMs(Date.now());
+        const sentNow = Date.now();
+        setLastSentAtMs(sentNow);
+        setWindowTimestamps((prev) => {
+          const updated = pruneChatWindowTimestamps(
+            [...prev, sentNow],
+            sentNow,
+            CHAT_WINDOW_MS
+          );
+          writeWindowTimestamps(updated);
+          return updated;
+        });
         setLocalPendingMessages((prev) => prev.filter((m) => m.id !== messageId));
         return true;
       } catch (error) {
@@ -419,7 +491,8 @@ export function useCustomerChat(isChatPanelOpen: boolean) {
         return { ok: false, error: check.error };
       }
 
-      const remaining = getCooldownRemainingMs(lastSentAtMs, Date.now(), CHAT_COOLDOWN_MS);
+      const nowMs = Date.now();
+      const remaining = getCooldownRemainingMs(lastSentAtMs, nowMs, CHAT_COOLDOWN_MS);
       if (remaining > 0) {
         const secs = Math.ceil(remaining / 1000);
         return {
@@ -428,20 +501,45 @@ export function useCustomerChat(isChatPanelOpen: boolean) {
         };
       }
 
-      const msgId = createChatMessageId();
+      const windowStatus = getChatWindowLimitStatus(
+        windowTimestamps,
+        nowMs,
+        CHAT_WINDOW_MAX_MESSAGES,
+        CHAT_WINDOW_MS
+      );
+      if (!windowStatus.allowed) {
+        setWindowLimitRemainingMs(windowStatus.retryAfterMs);
+        return {
+          ok: false,
+          error: `You have sent ${CHAT_WINDOW_MAX_MESSAGES} messages in the last 10 minutes. Please wait ${formatWaitDuration(windowStatus.retryAfterMs)} or reach us on WhatsApp / phone.`,
+        };
+      }
+
+      const msgId = createChatMessageId(nowMs);
       const ok = await dispatchCustomerMessage(msgId, check.trimmed);
       return { ok };
     },
-    [dispatchCustomerMessage, lastSentAtMs]
+    [dispatchCustomerMessage, lastSentAtMs, windowTimestamps]
   );
 
   const retryMessage = useCallback(
     async (failedMessage: ChatMessage): Promise<boolean> => {
-      const remaining = getCooldownRemainingMs(lastSentAtMs, Date.now(), CHAT_COOLDOWN_MS);
+      const nowMs = Date.now();
+      const remaining = getCooldownRemainingMs(lastSentAtMs, nowMs, CHAT_COOLDOWN_MS);
       if (remaining > 0) return false;
+      const windowStatus = getChatWindowLimitStatus(
+        windowTimestamps,
+        nowMs,
+        CHAT_WINDOW_MAX_MESSAGES,
+        CHAT_WINDOW_MS
+      );
+      if (!windowStatus.allowed) {
+        setWindowLimitRemainingMs(windowStatus.retryAfterMs);
+        return false;
+      }
       return dispatchCustomerMessage(failedMessage.id, failedMessage.text);
     },
-    [dispatchCustomerMessage, lastSentAtMs]
+    [dispatchCustomerMessage, lastSentAtMs, windowTimestamps]
   );
 
   const hasActiveConversation = Boolean(authUser && conversation);
@@ -456,6 +554,7 @@ export function useCustomerChat(isChatPanelOpen: boolean) {
     startingChat,
     setupError,
     cooldownRemainingMs,
+    windowLimitRemainingMs,
     unreadCount,
     clearSetupError: () => setSetupError(null),
     startChat,

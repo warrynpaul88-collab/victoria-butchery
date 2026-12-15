@@ -21,15 +21,25 @@ export const auth = getAuth(app);
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'warrynpaul88@gmail.com';
 
-// Activate Firebase App Check automatically whenever a reCAPTCHA v3 site key is configured
+// Activate Firebase App Check automatically whenever a reCAPTCHA v3 site key is configured.
+// Starts in Monitor mode until enforced in Firebase Console -> App Check.
 const configuredRecaptchaKey =
   (import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined)?.trim() ||
   firebaseConfig.recaptchaSiteKey?.trim() ||
   '';
 
+const devDebugToken = import.meta.env.DEV
+  ? (import.meta.env.VITE_APPCHECK_DEBUG_TOKEN as string | undefined)?.trim()
+  : '';
+
 let initializedAppCheck: AppCheck | null = null;
 if (typeof window !== 'undefined' && configuredRecaptchaKey) {
   try {
+    if (import.meta.env.DEV && devDebugToken) {
+      (
+        self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: string | boolean }
+      ).FIREBASE_APPCHECK_DEBUG_TOKEN = devDebugToken === 'true' ? true : devDebugToken;
+    }
     initializedAppCheck = initializeAppCheck(app, {
       provider: new ReCaptchaV3Provider(configuredRecaptchaKey),
       isTokenAutoRefreshEnabled: true,

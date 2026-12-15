@@ -7,11 +7,14 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-victoria.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-victoria.png" />
     <title>Victoria Butcheries Limited — Quality Meat, Freshness and Excellence You Can Trust</title>
+    <meta name="robots" content="index, follow" />
+    <!--canonical-tag-->
     <meta
       name="description"
       content="Quality Meat, Freshness and Excellence You Can Trust — Order fresh beef, goat, chicken, and pork by exact weight with delivery across Kenya."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="/" />
     <meta property="og:title" content="Victoria Butcheries Limited — Quality Meat, Freshness and Excellence You Can Trust" />
     <meta
       property="og:description"
@@ -29,8 +32,9 @@
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem('vb-theme');
-          var isDark = stored === 'dark';
+          var isAdminPath = window.location.pathname.indexOf('/admin') === 0;
+          var stored = localStorage.getItem(isAdminPath ? 'vb-admin-theme' : 'vb-theme');
+          var isDark = isAdminPath ? stored !== 'light' : stored === 'dark';
           var root = document.documentElement;
           root.classList.toggle('dark', isDark);
           root.style.colorScheme = isDark ? 'dark' : 'light';

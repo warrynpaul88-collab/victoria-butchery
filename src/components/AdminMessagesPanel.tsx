@@ -168,7 +168,7 @@ export function AdminMessagesPanel({
             type="button"
             onClick={() => void handleToggleAlerts()}
             data-testid="admin-alerts-toggle"
-            className={`min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
+            className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
               alertsEnabled
                 ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]'
                 : 'bg-white/10 text-white border-[var(--brand-gold)]/35 hover:bg-white/15'
@@ -184,7 +184,7 @@ export function AdminMessagesPanel({
                 ? notificationPermission === 'granted'
                   ? 'Alerts On (Sound + Browser)'
                   : 'Alerts On (Sound Only)'
-                : 'Enable Sound & Browser Alerts'}
+                : 'Sound Muted (Enable Alerts)'}
             </span>
           </button>
         </div>
@@ -210,7 +210,7 @@ export function AdminMessagesPanel({
                 key={tab}
                 type="button"
                 onClick={() => setFilter(tab)}
-                className={`px-3.5 py-1 rounded-full text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                className={`min-h-[44px] px-4 py-1.5 rounded-full text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   filter === tab
                     ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55'
                     : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -239,9 +239,9 @@ export function AdminMessagesPanel({
                     type="button"
                     onClick={() => onSelectChat(chat.id)}
                     data-testid={`admin-chat-item-${chat.id}`}
-                    className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer ${
+                    className={`w-full min-h-[64px] text-left px-4 py-3.5 transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[var(--brand-surface-tint)] border-l-3 border-l-[var(--brand-primary)]'
+                        ? 'bg-[var(--brand-surface-tint)] ring-1 ring-inset ring-[var(--brand-gold)]/55'
                         : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)]'
                     }`}
                   >
@@ -312,7 +312,7 @@ export function AdminMessagesPanel({
                     type="button"
                     onClick={() => onSelectChat(null)}
                     aria-label="Back to conversations list"
-                    className="lg:hidden p-1.5 rounded-full border border-[var(--border-strong)] text-[var(--text-primary)] cursor-pointer"
+                    className="lg:hidden min-w-[44px] min-h-[44px] p-2 rounded-full border border-[var(--border-strong)] text-[var(--text-primary)] inline-flex items-center justify-center cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -357,7 +357,7 @@ export function AdminMessagesPanel({
                   disabled={updatingStatus}
                   onClick={() => void handleToggleResolved()}
                   data-testid="admin-chat-resolve-toggle"
-                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
                     selectedConversation.status === 'resolved'
                       ? 'vb-btn-outline'
                       : 'vb-btn-primary border-transparent'

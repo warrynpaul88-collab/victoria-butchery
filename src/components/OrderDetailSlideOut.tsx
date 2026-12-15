@@ -11,8 +11,8 @@ import {
   Save,
   X,
 } from 'lucide-react';
+import { buildCustomerDirectWhatsAppUrl } from '../lib/adminDashboardLogic';
 import {
-  buildWhatsAppOrderUrl,
   calculateOrderTotalWeightKg,
   formatKg,
   ORDER_STATUS_META,
@@ -118,7 +118,11 @@ export function OrderDetailSlideOut({
   const totalWeightKg = calculateOrderTotalWeightKg(order.items);
 
   const telHref = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
-  const whatsappUrl = buildWhatsAppOrderUrl(order);
+  const whatsappUrl = buildCustomerDirectWhatsAppUrl(
+    order.customerPhone,
+    order.orderNumber,
+    order.customerName
+  );
 
   const handleStatusChange = async (nextStatus: OrderStatus) => {
     if (updatingStatus || nextStatus === order.status) return;
@@ -231,7 +235,7 @@ export function OrderDetailSlideOut({
               type="button"
               onClick={() => onViewOrderSlip(order)}
               aria-label="Print order slip"
-              className="h-9 px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Print slip</span>
@@ -240,7 +244,7 @@ export function OrderDetailSlideOut({
               type="button"
               onClick={onClose}
               aria-label="Close details"
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -297,7 +301,7 @@ export function OrderDetailSlideOut({
                     disabled={updatingStatus}
                     onClick={() => void handleStatusChange(statusOption)}
                     data-testid={`status-button-${statusOption.toLowerCase()}`}
-                    className={`min-h-[38px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    className={`min-h-[44px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                       isSelected
                         ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-[var(--text-primary)]/35`
                         : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
@@ -545,7 +549,7 @@ export function OrderDetailSlideOut({
                 disabled={savingNotes || !notesDirty}
                 onClick={() => void handleSaveNotes()}
                 data-testid="save-internal-notes-button"
-                className="vb-btn-primary min-h-[36px] px-4 py-1.5 text-xs disabled:opacity-40 cursor-pointer"
+                className="vb-btn-primary min-h-[44px] px-4 py-2 text-xs disabled:opacity-40 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{savingNotes ? 'Saving...' : 'Save Notes'}</span>

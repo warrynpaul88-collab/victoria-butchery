@@ -1,11 +1,17 @@
-import { useState } from 'react';
-import { Mail, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Clock, Mail, MessageCircle, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import {
+  buildWhatsAppInquiryUrl,
+  BUSINESS_INFO,
   calculateCartTotals,
   CLIENT_TYPES,
   DELIVERY_SLOTS,
   DELIVERY_ZONES,
   formatKg,
+  getOrderCooldownRemainingMs,
+  isHoneypotTriggered,
+  ORDER_COOLDOWN_MS,
+  readLastOrderSubmittedAtMs,
   roundWeightKg,
   validateCheckoutForm,
 } from '../lib/butcheryLogic';
@@ -49,12 +55,39 @@ export function CartCheckoutDrawer({
   const [deliveryDate, setDeliveryDate] = useState(todayIso);
   const [deliverySlot, setDeliverySlot] = useState<DeliveryTimeSlot>(DELIVERY_SLOTS[0]);
   const [channel, setChannel] = useState<DispatchChannel>('whatsapp');
+  const [websiteTrap, setWebsiteTrap] = useState('');
+  const [cooldownRemainingMs, setCooldownRemainingMs] = useState(0);
+  const [rateLimitNotice, setRateLimitNotice] = useState<string | null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const syncCooldown = () => {
+      const remaining = getOrderCooldownRemainingMs(
+        readLastOrderSubmittedAtMs(),
+        Date.now(),
+        ORDER_COOLDOWN_MS
+      );
+      setCooldownRemainingMs(remaining);
+      if (remaining <= 0) {
+        setRateLimitNotice(null);
+      }
+      return remaining;
+    };
+
+    syncCooldown();
+    const timer = window.setInterval(() => {
+      syncCooldown();
+    }, 500);
+
+    return () => window.clearInterval(timer);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const totals = calculateCartTotals(cart);
+  const cooldownSeconds = Math.ceil(cooldownRemainingMs / 1000);
 
   const getMaxWeightForItem = (item: CartItem): number => {
     const prod = products.find((p) => p.id === item.productId);
@@ -68,6 +101,25 @@ export function CartCheckoutDrawer({
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+
+    // Bot honeypot check: silently ignore automated submissions that fill the hidden field
+    if (isHoneypotTriggered(websiteTrap)) {
+      return;
+    }
+
+    const remaining = getOrderCooldownRemainingMs(
+      readLastOrderSubmittedAtMs(),
+      Date.now(),
+      ORDER_COOLDOWN_MS
+    );
+    if (remaining > 0) {
+      const secs = Math.ceil(remaining / 1000);
+      setCooldownRemainingMs(remaining);
+      setRateLimitNotice(
+        `To help us prevent duplicate orders, please wait ${secs}s before placing another order.`
+      );
+      return;
+    }
 
     const formData: CheckoutFormInput = {
       clientType,
@@ -85,6 +137,7 @@ export function CartCheckoutDrawer({
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
+    setRateLimitNotice(null);
     setSubmitting(true);
     try {
       await onSubmitOrder(formData);
@@ -93,6 +146,7 @@ export function CartCheckoutDrawer({
       setCustomerPhone('');
       setDeliveryAddress('');
       setDeliveryInstructions('');
+      setWebsiteTrap('');
       setErrors({});
     } finally {
       setSubmitting(false);
@@ -245,7 +299,24 @@ export function CartCheckoutDrawer({
               </div>
 
               {/* Checkout Form */}
-              <form id="checkout-form" onSubmit={handleCheckoutSubmit} noValidate className="space-y-4">
+              <form id="checkout-form" onSubmit={handleCheckoutSubmit} noValidate className="space-y-4 relative">
+                {/* Hidden anti-spam honeypot field */}
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+                >
+                  <label htmlFor="checkout-company-website">Company Website</label>
+                  <input
+                    id="checkout-company-website"
+                    name="companyWebsite"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={websiteTrap}
+                    onChange={(e) => setWebsiteTrap(e.target.value)}
+                  />
+                </div>
+
                 <div>
                   <h3 className="text-base font-bold text-[var(--text-primary)]">
                     Delivery &amp; Order Dispatch Details
@@ -471,16 +542,52 @@ export function CartCheckoutDrawer({
 
         {/* Sticky Drawer Footer CTA */}
         {cart.length > 0 && (
-          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]">
+          <div className="px-6 py-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] space-y-2.5">
+            {(cooldownSeconds > 0 || rateLimitNotice) && (
+              <div
+                role="status"
+                data-testid="checkout-cooldown-notice"
+                className="rounded-xl bg-[var(--brand-surface-tint)] border border-[var(--brand-gold)]/45 px-3.5 py-2.5 text-xs text-[var(--text-primary)] flex items-start gap-2"
+              >
+                <Clock className="w-4 h-4 text-[var(--brand-red-ink)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {rateLimitNotice ??
+                      `You recently placed an order. Please wait ${cooldownSeconds}s before placing another one.`}
+                  </p>
+                  <p className="mt-1 text-[var(--text-secondary)]">
+                    Need to update something right away?{' '}
+                    <a
+                      href={`tel:+${BUSINESS_INFO.primaryWhatsApp}`}
+                      className="font-semibold underline text-[var(--brand-red-ink)]"
+                    >
+                      Call {BUSINESS_INFO.primaryPhoneDisplay}
+                    </a>{' '}
+                    or{' '}
+                    <a
+                      href={buildWhatsAppInquiryUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold underline text-[var(--brand-red-ink)]"
+                    >
+                      WhatsApp us
+                    </a>
+                    .
+                  </p>
+                </div>
+              </div>
+            )}
             <button
               type="submit"
               form="checkout-form"
-              disabled={submitting}
+              disabled={submitting || cooldownSeconds > 0}
               data-testid="checkout-submit-button"
-              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 cursor-pointer"
+              className="vb-btn-primary w-full min-h-[48px] px-5 py-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting
                 ? 'Generating Digital Order Slip...'
+                : cooldownSeconds > 0
+                ? `Please wait ${cooldownSeconds}s before ordering again`
                 : channel === 'whatsapp'
                 ? `Place Order & Send via WhatsApp (${formatKg(totals.totalWeightKg)})`
                 : `Place Order & Send via Email (${formatKg(totals.totalWeightKg)})`}

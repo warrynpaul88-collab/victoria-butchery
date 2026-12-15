@@ -38,7 +38,11 @@ test('firestore.rules enforces default deny, approved non-anonymous admin RBAC, 
   // 5. Public products visibility guard (hidden cuts readable only by admins)
   assert.match(rules, /match \/products\/\{productId\}[\s\S]*allow list: if resource\.data\.isVisible == true;[\s\S]*allow list: if isAdmin\(\);/);
 
-  // 6. Orders create strictly enforces status == 'New' and admin-only read/update
+  // 6. Orders create strictly enforces status == 'New', positive item weights (weightKg > 0), 1..25 items, and admin-only read/update
+  assert.match(rules, /function isValidOrderItem\(item\)/);
+  assert.match(rules, /function isValidOrderItems\(items\)/);
+  assert.match(rules, /item\.weightKg is number && item\.weightKg > 0 && item\.weightKg <= 5000/);
+  assert.match(rules, /items\.size\(\) >= 1\s*&&\s*items\.size\(\) <= 25/);
   assert.match(rules, /match \/orders\/\{orderId\}[\s\S]*allow get: if isAdmin\(\)/);
   assert.match(rules, /match \/orders\/\{orderId\}[\s\S]*allow list: if isAdmin\(\)/);
   assert.match(rules, /incoming\(\)\.status == 'New'/);

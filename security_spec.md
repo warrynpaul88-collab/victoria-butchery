@@ -11,7 +11,7 @@
    - Hidden products (`isVisible == false`) are readable strictly by approved admins.
    - Only approved admins may `create`, `update`, or `delete` products. All string lengths, enums, boolean flags, and `updatedAt == request.time` are enforced.
 4. **Order PII Isolation (`/orders/{orderId}`)**:
-   - Public shoppers may `create` an order strictly with `status == 'New'`, no `deliveredAt` field, bounded `items` (`size() <= 25`), valid `clientType` (`Household`, `Hotel`, `Supermarket`), valid normalized Kenyan phone, and `serverCreatedAt == request.time && updatedAt == request.time`.
+   - Public shoppers may `create` an order strictly with `status == 'New'`, no `deliveredAt` field, bounded non-empty `items` (`1 <= size() <= 25`) where every item validates required keys and positive `weightKg > 0 && weightKg <= 5000`, valid `clientType` (`Household`, `Hotel`, `Supermarket`), valid normalized Kenyan phone, and `serverCreatedAt == request.time && updatedAt == request.time`.
    - Only approved admins may `get`, `list`, `update` (status, editable items/quantities, editable delivery location/instructions, orderNotes, deliveredAt), or `delete`.
 5. **Private Internal Notes Isolation (`/orders/{orderId}/internal/{noteDocId}`)**:
    - Physically separated into a subcollection beneath each order and strictly locked to `isAdmin()` for `get`, `list`, `create`, `update`, and `delete`, with parent order existence verified via `exists(/databases/$(database)/documents/orders/$(orderId))`.
