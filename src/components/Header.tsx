@@ -12,20 +12,20 @@ import { BrandEmblem } from './BrandEmblem';
 import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface HeaderProps {
-  currentRoute: 'store' | 'admin';
+  currentRoute: 'store' | 'products' | 'admin';
   cartCount: number;
-  onNavigate: (route: 'store' | 'admin', sectionId?: string) => void;
+  onNavigate: (route: 'store' | 'products' | 'admin', sectionId?: string) => void;
   onOpenCart: () => void;
 }
 
 type NavSectionId = 'products' | 'about' | 'who-we-serve' | 'how-it-works' | 'contact';
 
 const NAV_LINKS: { id: NavSectionId; label: string; href: string }[] = [
-  { id: 'products', label: 'Products', href: '#products' },
-  { id: 'about', label: 'About', href: '#about' },
-  { id: 'who-we-serve', label: 'Who We Serve', href: '#who-we-serve' },
-  { id: 'how-it-works', label: 'How It Works', href: '#how-it-works' },
-  { id: 'contact', label: 'Contact', href: '#contact' },
+  { id: 'products', label: 'Products', href: '/products' },
+  { id: 'about', label: 'About', href: '/#about' },
+  { id: 'who-we-serve', label: 'Who We Serve', href: '/#who-we-serve' },
+  { id: 'how-it-works', label: 'How It Works', href: '/#how-it-works' },
+  { id: 'contact', label: 'Contact', href: '/#contact' },
 ];
 
 export function Header({
@@ -109,11 +109,11 @@ export function Header({
       onNavigate('store', 'top');
       return;
     }
-    onNavigate('store', sectionId);
-    const targetEl = document.getElementById(sectionId);
-    if (targetEl) {
-      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (sectionId === 'products') {
+      onNavigate('products');
+      return;
     }
+    onNavigate('store', sectionId);
   };
 
   const whatsappUrl = buildWhatsAppInquiryUrl();
@@ -162,13 +162,13 @@ export function Header({
           />
 
           {/* Center Navigation Links (Desktop): Products, About, Who We Serve, How It Works, Contact */}
-          {currentRoute === 'store' && (
+          {currentRoute !== 'admin' && (
             <nav
               aria-label="Primary Navigation"
               className="hidden lg:flex items-center gap-2 xl:gap-3 text-base font-medium tracking-[0.02em] text-[var(--brand-cream)]"
             >
               {NAV_LINKS.map((link) => {
-                const isActive = activeSection === link.id;
+                const isActive = currentRoute === 'products' ? link.id === 'products' : activeSection === link.id;
                 return (
                   <a
                     key={link.id}
@@ -199,7 +199,7 @@ export function Header({
           )}
 
           {/* Thin Vertical Gold Divider 2 (Desktop) */}
-          {currentRoute === 'store' && (
+          {currentRoute !== 'admin' && (
             <div
               aria-hidden="true"
               className="hidden lg:block w-[1px] h-8 bg-[var(--brand-gold)]/40 shrink-0 mx-2"

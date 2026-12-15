@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AboutSection } from './components/AboutSection';
 import { AdminDashboard } from './components/AdminDashboard';
 import { BackToTopButton } from './components/BackToTopButton';
+import { BrandedLoader } from './components/BrandedLoader';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
 import { ClientOrderPanel } from './components/ClientOrderPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FaqSection } from './components/FaqSection';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -12,15 +14,21 @@ import { LiveChatWidget } from './components/LiveChatWidget';
 import { MobileStorefrontBottomBar } from './components/MobileStorefrontBottomBar';
 import { OrderCategoryPanel } from './components/OrderCategoryPanel';
 import { OrderSlipModal } from './components/OrderSlipModal';
-import { ProductsSection } from './components/ProductsSection';
+import { ProductsPage } from './components/ProductsPage';
+import { ProductsTeaser } from './components/ProductsTeaser';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
+import { TickerStrip } from './components/TickerStrip';
 import { Toast } from './components/Toast';
 import { WhoWeServeAndProcess } from './components/WhoWeServeAndProcess';
 import { formatKg, getVisibleProducts } from './lib/butcheryLogic';
 import { useButcheryStore } from './store/useButcheryStore';
 import type { CheckoutFormInput, ClientType, MeatCategory, Order, Product } from './types';
 
-function getRouteFromPath(): 'store' | 'admin' {
-  return window.location.pathname.startsWith('/admin') ? 'admin' : 'store';
+function getRouteFromPath(): 'store' | 'products' | 'admin' {
+  const path = window.location.pathname;
+  if (path.startsWith('/admin')) return 'admin';
+  if (path.startsWith('/products')) return 'products';
+  return 'store';
 }
 
 export function App() {
@@ -48,7 +56,7 @@ export function App() {
     syncCatalogToCloud,
   } = useButcheryStore();
 
-  const [route, setRoute] = useState<'store' | 'admin'>(getRouteFromPath);
+  const [route, setRoute] = useState<'store' | 'products' | 'admin'>(getRouteFromPath);
   const [orderPanelCategory, setOrderPanelCategory] = useState<MeatCategory | null>(null);
   const [clientOrderType, setClientOrderType] = useState<ClientType | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -77,8 +85,8 @@ export function App() {
     };
   }, []);
 
-  const navigate = useCallback((nextRoute: 'store' | 'admin', sectionId?: string) => {
-    const targetPath = nextRoute === 'admin' ? '/admin' : '/';
+  const navigate = useCallback((nextRoute: 'store' | 'products' | 'admin', sectionId?: string) => {
+    const targetPath = nextRoute === 'admin' ? '/admin' : nextRoute === 'products' ? '/products' : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
@@ -88,7 +96,7 @@ export function App() {
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const behavior: ScrollBehavior = prefersReduced ? 'auto' : 'smooth';
 
-    if (nextRoute === 'admin') {
+    if (nextRoute !== 'store') {
       window.scrollTo({ top: 0, behavior });
       return;
     }
@@ -125,6 +133,8 @@ export function App() {
     return (
       <ErrorBoundary>
         <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+          <BrandedLoader />
+          <ScrollProgressBar />
           <AdminDashboard
             products={products}
             orders={orders}
@@ -157,32 +167,106 @@ export function App() {
     );
   }
 
+  if (route === 'products') {
+    return (
+      <ErrorBoundary>
+        <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+          <BrandedLoader />
+          <ScrollProgressBar />
+          <Header
+            currentRoute="products"
+            cartCount={cart.length}
+            onNavigate={navigate}
+            onOpenCart={() => setCartOpen(true)}
+          />
+
+          <main className="flex-1 pb-16 sm:pb-0">
+            <ProductsPage
+              products={visibleProducts}
+              cartCount={cart.length}
+              onOpenOrderPanel={(category) => setOrderPanelCategory(category)}
+              onOpenCart={() => setCartOpen(true)}
+              onNavigate={navigate}
+            />
+            <FaqSection />
+          </main>
+
+          <Footer onNavigate={navigate} />
+
+          <MobileStorefrontBottomBar onOrderNow={() => navigate('products')} />
+
+          <BackToTopButton />
+
+          <LiveChatWidget />
+
+          <OrderCategoryPanel
+            category={orderPanelCategory}
+            products={visibleProducts}
+            cart={cart}
+            onClose={() => setOrderPanelCategory(null)}
+            onAddToCart={handleAddToCart}
+          />
+
+          <ClientOrderPanel
+            clientType={clientOrderType}
+            cartCount={cart.length}
+            onClose={() => setClientOrderType(null)}
+            onOpenCart={() => setCartOpen(true)}
+            onSubmitInquiryOrder={submitClientInquiryOrder}
+            onNotify={showToast}
+          />
+
+          <CartCheckoutDrawer
+            isOpen={cartOpen}
+            cart={cart}
+            products={visibleProducts}
+            onClose={() => setCartOpen(false)}
+            onUpdateWeight={updateCartItemWeight}
+            onRemoveItem={removeFromCart}
+            onSubmitOrder={handleCheckoutSubmit}
+          />
+
+          <OrderSlipModal
+            order={activeSlipOrder}
+            onClose={() => setActiveSlipOrder(null)}
+          />
+
+          <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-x-clip transition-colors duration-200">
+        <BrandedLoader />
+        <ScrollProgressBar />
         <Header
-          currentRoute={route}
+          currentRoute="store"
           cartCount={cart.length}
           onNavigate={navigate}
           onOpenCart={() => setCartOpen(true)}
         />
 
         <main className="flex-1 pb-16 sm:pb-0">
-          <HeroSection onOrderNow={() => navigate('store', 'products')} />
-          <ProductsSection
-            products={visibleProducts}
+          <HeroSection onOrderNow={() => navigate('products')} />
+          <TickerStrip />
+          <ProductsTeaser
+            onViewAllProducts={() => navigate('products')}
             onOpenOrderPanel={(category) => setOrderPanelCategory(category)}
           />
           <AboutSection />
           <WhoWeServeAndProcess
-            onOrderNow={() => navigate('store', 'products')}
+            onOrderNow={() => navigate('products')}
             onSelectClientType={(type) => setClientOrderType(type)}
           />
+          <FaqSection />
         </main>
 
         <Footer onNavigate={navigate} />
 
-        <MobileStorefrontBottomBar onOrderNow={() => navigate('store', 'products')} />
+        <MobileStorefrontBottomBar onOrderNow={() => navigate('products')} />
 
         <BackToTopButton />
 

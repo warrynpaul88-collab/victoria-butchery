@@ -2,7 +2,6 @@ import { ArrowRight, Phone } from 'lucide-react';
 import { BUSINESS_INFO } from '../lib/butcheryLogic';
 import { SITE_IMAGES } from '../lib/images';
 import { BrandEmblem } from './BrandEmblem';
-import { BrandSwoosh } from './BrandSwoosh';
 
 interface HeroSectionProps {
   onOrderNow: () => void;
@@ -11,15 +10,18 @@ interface HeroSectionProps {
 export function HeroSection({ onOrderNow }: HeroSectionProps) {
   return (
     <div id="top">
-      <section className="relative overflow-hidden bg-[var(--chrome-dark)] min-h-[70svh] lg:min-h-[500px] lg:h-[calc(100svh-4.5rem)] lg:max-h-[720px] flex items-center">
-        <img
-          src={SITE_IMAGES.hero}
-          alt="Fresh marbled beef steaks and butcher cuts prepared at Victoria Butcheries Limited"
-          referrerPolicy="no-referrer"
-          fetchPriority="high"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
+      <section className="relative overflow-hidden bg-[var(--chrome-dark)] min-h-[70svh] lg:min-h-[500px] lg:h-[calc(100svh-4.5rem)] lg:max-h-[720px] flex items-center border-b border-[var(--brand-gold)]/40">
+        {/* Background photo with Ken Burns zoom effect */}
+        <div className="absolute inset-0 overflow-hidden">
+          <img
+            src={SITE_IMAGES.hero}
+            alt="Fresh marbled beef steaks and butcher cuts prepared at Victoria Butcheries Limited"
+            referrerPolicy="no-referrer"
+            fetchPriority="high"
+            decoding="async"
+            className="w-full h-full object-cover object-center animate-ken-burns will-change-transform"
+          />
+        </div>
 
         {/* Directional dark charcoal scrim ensuring crisp readable text */}
         <div
@@ -31,19 +33,13 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
           className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#161212]/70 to-transparent"
         />
 
-        {/* Subtle burgundy & antique gold swoosh motif along bottom-right corner */}
-        <BrandSwoosh
-          variant="hero-corner"
-          className="hidden md:block absolute -bottom-10 -right-10 w-[300px] lg:w-[400px] h-auto z-[5] opacity-90"
-        />
-
         <div className="relative z-10 w-full site-container py-6 sm:py-10 lg:py-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-10">
             <div className="lg:col-span-7 max-w-2xl">
               {/* Compact Mobile/Tablet Emblem + Eyebrow kept compact so Order Now stays above fold */}
-              <div className="flex items-center gap-3 sm:gap-3.5 mb-2.5 sm:mb-3">
+              <div className="flex items-center gap-3 sm:gap-3.5 mb-2.5 sm:mb-3 animate-in fade-in slide-in-from-bottom-3 duration-600">
                 <div className="lg:hidden shrink-0">
-                  <BrandEmblem variant="hero" glow fadeIn />
+                  <BrandEmblem variant="hero" glow shimmer fadeIn />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1">
@@ -58,7 +54,7 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
                 </div>
               </div>
 
-              <h1 className="font-display font-bold text-[var(--brand-cream)] tracking-tight leading-[1.05]">
+              <h1 className="font-display font-bold text-[var(--brand-cream)] tracking-tight leading-[1.05] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
                 <span className="block text-[clamp(1.75rem,5.5vw,3.5rem)] leading-none">
                   Victoria Butcheries
                 </span>
@@ -67,20 +63,20 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
                 </span>
               </h1>
 
-              <p className="mt-2 sm:mt-3 text-sm sm:text-lg font-medium text-white leading-snug [text-wrap:balance]">
+              <p className="mt-2 sm:mt-3 text-sm sm:text-lg font-medium text-white leading-snug [text-wrap:balance] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-200">
                 &ldquo;{BUSINESS_INFO.tagline}&rdquo;
               </p>
 
-              <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-base text-[var(--brand-cream)]/85 leading-relaxed max-w-lg">
+              <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-base text-[var(--brand-cream)]/85 leading-relaxed max-w-lg animate-in fade-in slide-in-from-bottom-4 duration-700 delay-300">
                 Order fresh beef, goat, chicken, and pork by exact kilogram weight, trimmed to your cut instructions and delivered promptly.
               </p>
 
-              <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-3">
+              <div className="mt-4 sm:mt-6 flex flex-wrap items-center gap-3 animate-in fade-in slide-in-from-bottom-5 duration-700 delay-400">
                 <button
                   type="button"
                   onClick={onOrderNow}
                   data-testid="hero-order-button"
-                  className="vb-btn-primary px-5 py-3 min-h-[46px] text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 cursor-pointer"
+                  className="vb-btn-primary px-5 py-3 min-h-[46px] text-xs sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] whitespace-nowrap shrink-0 cursor-pointer shadow-lg"
                 >
                   <span>Order Fresh Meat Now</span>
                   <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -98,10 +94,10 @@ export function HeroSection({ onOrderNow }: HeroSectionProps) {
               </div>
             </div>
 
-            {/* Desktop Prominent Crest Emblem with Soft Antique Gold Glow */}
+            {/* Desktop Prominent Crest Emblem with Soft Antique Gold Glow & Shimmer */}
             <div className="hidden lg:flex lg:col-span-5 items-center justify-center">
               <div className="relative flex flex-col items-center">
-                <BrandEmblem variant="hero" glow fadeIn />
+                <BrandEmblem variant="hero" glow shimmer fadeIn />
               </div>
             </div>
           </div>
