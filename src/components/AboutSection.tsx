@@ -163,27 +163,31 @@ export function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="scroll-mt-20 relative overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] py-12 sm:py-16 lg:py-20 transition-colors duration-200"
+      className="scroll-mt-24 relative overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] transition-colors duration-200"
+      style={{ paddingBlock: 'clamp(48px, 7vw, 96px)' }}
     >
-      <BrandSwoosh
-        variant="edge-right"
-        className="hidden xl:block absolute top-14 -right-14 w-56 2xl:w-64 h-auto opacity-85"
-      />
-      <BrandSwoosh
-        variant="edge-left"
-        className="hidden xl:block bottom-12 -left-14 w-52 2xl:w-60 h-auto opacity-80"
-      />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--brand-gold)] to-transparent" />
+        <BrandSwoosh
+          variant="edge-right"
+          className="hidden xl:block absolute top-14 -right-14 w-56 2xl:w-64 h-auto opacity-85"
+        />
+        <BrandSwoosh
+          variant="edge-left"
+          className="hidden xl:block bottom-12 -left-14 w-52 2xl:w-60 h-auto opacity-80"
+        />
+      </div>
 
       <div className="relative z-10 w-full site-container space-y-10 sm:space-y-12">
-        {/* Top Split: Intro + Highlights on Left, Rounded Walkthrough Video on Right */}
+        {/* Top Split: Intro + Highlights on Left (~55%), Rounded Walkthrough Video on Right (~45%) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7 space-y-6">
             <ScrollReveal>
               <div>
-                <div className="flex items-start gap-3.5 sm:gap-4">
-                  <BrandEmblem variant="badge" lazy className="mt-0.5" />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2.5 mb-2">
+                <div className="flex items-center gap-3.5 sm:gap-4 mb-3">
+                  <BrandEmblem variant="badge" lazy />
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
                       <span className="h-px w-6 bg-[var(--brand-gold)]" aria-hidden="true" />
                       <p className="vb-eyebrow">{eyebrow}</p>
                     </div>
@@ -197,7 +201,7 @@ export function AboutSection() {
                   </div>
                 </div>
 
-                <p className="mt-3.5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-2xl">
+                <p className="mt-4 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-2xl">
                   {intro}
                 </p>
               </div>
@@ -228,13 +232,13 @@ export function AboutSection() {
             </div>
           </div>
 
-          {/* Rounded Video Frame with Poster & Scroll-Away Auto-Pause */}
+          {/* Rounded Gold-Bordered Video Frame with Poster & Scroll-Away Auto-Pause */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
             <ScrollReveal delayMs={100} className="w-full max-w-[360px] sm:max-w-[390px] lg:max-w-[400px]">
               <div
                 ref={videoWrapperRef}
                 data-testid="about-video-frame"
-                className="vb-card rounded-3xl p-2 sm:p-2.5"
+                className="vb-card rounded-3xl p-2.5 sm:p-3 border-2 border-[var(--brand-gold)]/65 shadow-xl"
               >
                 <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[var(--chrome-dark)]">
                   {isVideoActivated ? (
