@@ -9,6 +9,7 @@ interface BrandEmblemProps {
   variant?: BrandEmblemVariant;
   lazy?: boolean;
   glow?: boolean;
+  shimmer?: boolean;
   fadeIn?: boolean;
   className?: string;
 }
@@ -22,8 +23,8 @@ const VARIANT_CONFIG: Record<
   }
 > = {
   header: {
-    dimensions: 64,
-    frameClass: 'w-11 h-11 sm:w-14 sm:h-14 border-[1.5px]',
+    dimensions: 68,
+    frameClass: 'w-12 h-12 sm:w-[60px] sm:h-[60px] md:w-[68px] md:h-[68px] border-2',
     paddingClass: 'p-0.5',
   },
   hero: {
@@ -52,6 +53,7 @@ export function BrandEmblem({
   variant = 'badge',
   lazy = false,
   glow = false,
+  shimmer = false,
   fadeIn = false,
   className = '',
 }: BrandEmblemProps) {
@@ -68,6 +70,12 @@ export function BrandEmblem({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -inset-3 sm:-inset-5 rounded-full bg-[radial-gradient(circle,rgba(227,199,122,0.38)_0%,rgba(201,162,75,0.14)_48%,transparent_72%)] blur-md"
+        />
+      )}
+      {shimmer && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1.5 rounded-full bg-gradient-to-r from-[var(--brand-gold)] via-[var(--brand-gold-light)] to-[var(--brand-gold)] opacity-50 blur-xs animate-gold-shimmer"
         />
       )}
       <span
