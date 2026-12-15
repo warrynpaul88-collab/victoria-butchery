@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 import {
   ADMIN_INACTIVITY_TIMEOUT_MS,
   ADMIN_INACTIVITY_WARNING_MS,
+  appendStatusHistory,
   buildCustomerDirectWhatsAppUrl,
   buildCustomerDirectory,
+  buildDailySummaryMetrics,
+  buildOrdersCsv,
+  createStatusHistoryEntry,
+  customerRecordToDirectoryEntry,
   detectNewOrderIds,
+  escapeCsvCell,
   filterAdminOrders,
   filterCustomerDirectory,
   formatOrderItemsSummary,
@@ -236,4 +242,99 @@ test('buildCustomerDirectWhatsAppUrl, formatOrderItemsSummary, getAvailableOrder
 
   assert.equal(ADMIN_INACTIVITY_WARNING_MS, 29 * 60 * 1000);
   assert.equal(ADMIN_INACTIVITY_TIMEOUT_MS, 30 * 60 * 1000);
+});
+
+test('appendStatusHistory and customerRecordToDirectoryEntry preserve audit trail and customer totals', () => {
+  const first = createStatusHistoryEntry('New', 'uid-1', 'Staff One', '2026-12-15T08:00:00.000Z');
+  const second = createStatusHistoryEntry('Called', 'uid-2', 'Staff Two', '2026-12-15T08:15:00.000Z');
+  const history = appendStatusHistory([first], second, 30);
+  assert.equal(history.length, 2);
+  assert.equal(history[1].status, 'Called');
+  assert.equal(history[1].adminUid, 'uid-2');
+
+  const dirEntry = customerRecordToDirectoryEntry({
+    id: '254712345678',
+    phoneNormalized: '254712345678',
+    phone: '+254712345678',
+    name: 'Victoria Hotel',
+    clientType: 'Hotel',
+    county: 'Nairobi & Metropolitan',
+    area: 'Westlands',
+    orderCount: 4,
+    totalKg: 38.5,
+    lastOrderAt: '2026-12-15T09:00:00.000Z',
+    updatedAt: '2026-12-15T09:00:00.000Z',
+  });
+  assert.equal(dirEntry.customerName, 'Victoria Hotel');
+  assert.equal(dirEntry.orderCount, 4);
+  assert.equal(dirEntry.totalWeightKg, 38.5);
+});
+
+test('buildDailySummaryMetrics and buildOrdersCsv compute metrics and escape commas/quotes without prices', () => {
+  const orders: Order[] = [
+    makeOrder({
+      id: 'o1',
+      orderNumber: 'VBL-2026-101',
+      status: 'Confirmed',
+      customerName: 'Savanna, "Grill" Hotel',
+      customerPhone: '0712 345 678',
+      deliveryZone: 'Nairobi & Metropolitan',
+      deliveryAddress: 'Kilimani, "Suite 2"',
+      orderNotes: 'Trim fat, pack in 1kg bags',
+      items: [
+        {
+          productId: 'beef-1',
+          productName: 'Beef Fillet',
+          category: 'Beef',
+          pricePerKg: 1400,
+          weightKg: 3.5,
+          subtotalKes: 4900,
+          prepNotes: '',
+        },
+        {
+          productId: 'goat-1',
+          productName: 'Goat Chops',
+          category: 'Goat',
+          pricePerKg: 1100,
+          weightKg: 2,
+          subtotalKes: 2200,
+          prepNotes: '',
+        },
+      ],
+    }),
+    makeOrder({
+      id: 'o2',
+      orderNumber: 'VBL-2026-102',
+      status: 'Cancelled',
+      items: [
+        {
+          productId: 'pork-1',
+          productName: 'Pork Ribs',
+          category: 'Pork',
+          pricePerKg: 900,
+          weightKg: 5,
+          subtotalKes: 4500,
+          prepNotes: '',
+        },
+      ],
+    }),
+  ];
+
+  const summary = buildDailySummaryMetrics(orders);
+  assert.equal(summary.countsByStatus.Confirmed, 1);
+  assert.equal(summary.countsByStatus.Cancelled, 1);
+  assert.equal(summary.kgByCategory.Beef, 3.5);
+  assert.equal(summary.kgByCategory.Goat, 2);
+  assert.equal(summary.kgByCategory.Pork, 0);
+  assert.equal(summary.totalKg, 5.5);
+  assert.ok(summary.deliveryGroups['Nairobi & Metropolitan']);
+
+  assert.equal(escapeCsvCell('A, "B"'), '"A, ""B"""');
+  const csv = buildOrdersCsv([orders[0]]);
+  assert.ok(csv.startsWith('"Order Number","Date","Customer Name","Phone","Client Type","County","Area","Items","Total Kg","Notes","Status"'));
+  assert.ok(csv.includes('"Savanna, ""Grill"" Hotel"'));
+  assert.ok(csv.includes('"+254712345678"'));
+  assert.ok(csv.includes('"5.50"'));
+  assert.equal(csv.includes('KES'), false);
+  assert.equal(csv.includes('4900'), false);
 });

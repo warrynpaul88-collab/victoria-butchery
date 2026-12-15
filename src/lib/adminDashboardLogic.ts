@@ -1,10 +1,19 @@
 import {
   calculateOrderTotalWeightKg,
   DELIVERY_ZONES,
+  formatDateKey,
+  formatKenyanPhonePlus254,
   formatKg,
   normalizeKenyanPhone,
 } from './butcheryLogic';
-import type { ClientType, Order, OrderStatus } from '../types';
+import type {
+  ClientType,
+  CustomerRecord,
+  MeatCategory,
+  Order,
+  OrderStatus,
+  OrderStatusHistoryEntry,
+} from '../types';
 
 export const ADMIN_INACTIVITY_WARNING_MS = 29 * 60 * 1000;
 export const ADMIN_INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000;
@@ -37,6 +46,16 @@ export interface CustomerDirectoryEntry {
   orders: Order[];
 }
 
+export interface DailySummaryMetrics {
+  countsByStatus: Record<OrderStatus, number>;
+  kgByCategory: Record<MeatCategory, number>;
+  totalKg: number;
+  deliveryGroups: Record<
+    string,
+    { zone: string; address: string; orders: Order[] }[]
+  >;
+}
+
 export function buildCustomerDirectWhatsAppUrl(
   phone: string,
   orderNumber?: string,
@@ -53,14 +72,32 @@ export function buildCustomerDirectWhatsAppUrl(
 }
 
 export function getOrderDateKey(isoString: string): string {
-  const parsed = new Date(isoString);
-  if (Number.isNaN(parsed.getTime())) {
-    return isoString.slice(0, 10);
-  }
-  const year = parsed.getFullYear();
-  const month = String(parsed.getMonth() + 1).padStart(2, '0');
-  const day = String(parsed.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return formatDateKey(isoString);
+}
+
+export function createStatusHistoryEntry(
+  status: OrderStatus,
+  adminUid: string,
+  adminName?: string,
+  timeIso: string = new Date().toISOString()
+): OrderStatusHistoryEntry {
+  return {
+    status,
+    time: timeIso,
+    adminUid: adminUid || 'admin',
+    ...(adminName ? { adminName: adminName.trim().slice(0, 100) } : {}),
+  };
+}
+
+export function appendStatusHistory(
+  existing: OrderStatusHistoryEntry[] | undefined,
+  entry: OrderStatusHistoryEntry,
+  maxEntries: number = 30
+): OrderStatusHistoryEntry[] {
+  const base = Array.isArray(existing) ? [...existing] : [];
+  base.push(entry);
+  if (base.length <= maxEntries) return base;
+  return base.slice(base.length - maxEntries);
 }
 
 export function getUrgentAttentionOrders(orders: Order[]): Order[] {
@@ -90,7 +127,7 @@ export function formatOrderItemsSummary(order: Pick<Order, 'items'>, maxItems: n
 export function getAvailableOrderZones(orders: Order[]): string[] {
   const seen = new Set<string>(DELIVERY_ZONES);
   for (const order of orders) {
-    const z = order.deliveryZone.trim();
+    const z = (order.county || order.deliveryZone).trim();
     if (z) seen.add(z);
   }
   return Array.from(seen);
@@ -140,17 +177,20 @@ export function filterAdminOrders(
       return false;
     }
 
+    const county = order.county || order.deliveryZone;
+    const area = order.area || order.deliveryAddress;
+
     if (hasZone) {
       const target = zoneFilter.toLowerCase();
       const matchesZone =
-        order.deliveryZone.toLowerCase() === target ||
-        order.deliveryZone.toLowerCase().includes(target) ||
-        order.deliveryAddress.toLowerCase().includes(target);
+        county.toLowerCase() === target ||
+        county.toLowerCase().includes(target) ||
+        area.toLowerCase().includes(target);
       if (!matchesZone) return false;
     }
 
     if (criteria.dateFrom || criteria.dateTo) {
-      const orderDay = getOrderDateKey(order.createdAt);
+      const orderDay = order.dateKey || getOrderDateKey(order.createdAt);
       if (criteria.dateFrom && orderDay < criteria.dateFrom) return false;
       if (criteria.dateTo && orderDay > criteria.dateTo) return false;
     }
@@ -170,8 +210,8 @@ export function filterAdminOrders(
         order.customerName.toLowerCase().includes(q) ||
         order.customerPhone.toLowerCase().includes(q) ||
         matchesPhone ||
-        order.deliveryZone.toLowerCase().includes(q) ||
-        order.deliveryAddress.toLowerCase().includes(q) ||
+        county.toLowerCase().includes(q) ||
+        area.toLowerCase().includes(q) ||
         itemsMatch;
       if (!matchesQuery) return false;
     }
@@ -190,6 +230,25 @@ export function detectNewOrderIds(
   return currentOrders.filter((order) => !previousKnownOrderIds.has(order.id));
 }
 
+export function customerRecordToDirectoryEntry(
+  record: CustomerRecord,
+  orders: Order[] = []
+): CustomerDirectoryEntry {
+  return {
+    id: record.id || record.phoneNormalized,
+    customerName: record.name?.trim() || 'Customer',
+    customerPhone: record.phone || formatKenyanPhonePlus254(record.phoneNormalized),
+    customerPhoneNormalized: record.phoneNormalized,
+    clientType: record.clientType || 'Household',
+    primaryZone: record.county || 'General Kenya',
+    primaryAddress: record.area || '',
+    orderCount: Math.max(0, record.orderCount ?? 0),
+    totalWeightKg: Math.round((record.totalKg ?? 0) * 100) / 100,
+    lastOrderAt: record.lastOrderAt || record.updatedAt || new Date().toISOString(),
+    orders,
+  };
+}
+
 export function buildCustomerDirectory(orders: Order[]): CustomerDirectoryEntry[] {
   const map = new Map<string, CustomerDirectoryEntry>();
 
@@ -206,24 +265,30 @@ export function buildCustomerDirectory(orders: Order[]): CustomerDirectoryEntry[
 
     if (!normalized) continue;
 
-    const orderKg = calculateOrderTotalWeightKg(order.items);
+    const orderKg =
+      typeof order.totalKg === 'number' && order.totalKg > 0
+        ? order.totalKg
+        : calculateOrderTotalWeightKg(order.items);
     const existing = map.get(normalized);
 
     if (!existing) {
       map.set(normalized, {
         id: normalized,
-        customerName: order.customerName || 'Customer',
-        customerPhone: order.customerPhone,
+        customerName: order.customerName?.trim() || 'Customer',
+        customerPhone: formatKenyanPhonePlus254(order.customerPhone),
         customerPhoneNormalized: normalizeKenyanPhone(order.customerPhone),
         clientType: order.clientType,
-        primaryZone: order.deliveryZone,
-        primaryAddress: order.deliveryAddress,
+        primaryZone: order.county || order.deliveryZone,
+        primaryAddress: order.area || order.deliveryAddress,
         orderCount: 1,
         totalWeightKg: orderKg,
         lastOrderAt: order.createdAt,
         orders: [order],
       });
     } else {
+      if (existing.customerName === 'Customer' && order.customerName?.trim()) {
+        existing.customerName = order.customerName.trim();
+      }
       existing.orderCount += 1;
       existing.totalWeightKg = Math.round((existing.totalWeightKg + orderKg) * 100) / 100;
       existing.orders.push(order);
@@ -260,6 +325,117 @@ export function filterCustomerDirectory(
       customer.primaryAddress.toLowerCase().includes(q)
     );
   });
+}
+
+export function buildDailySummaryMetrics(orders: Order[]): DailySummaryMetrics {
+  const countsByStatus: Record<OrderStatus, number> = {
+    New: 0,
+    Called: 0,
+    Confirmed: 0,
+    Delivered: 0,
+    Cancelled: 0,
+  };
+  const kgByCategory: Record<MeatCategory, number> = {
+    Beef: 0,
+    Goat: 0,
+    Chicken: 0,
+    Pork: 0,
+  };
+  const deliveryGroups: Record<
+    string,
+    { zone: string; address: string; orders: Order[] }[]
+  > = {};
+
+  let totalKg = 0;
+
+  for (const order of orders) {
+    if (countsByStatus[order.status] !== undefined) {
+      countsByStatus[order.status] += 1;
+    }
+    if (order.status === 'Cancelled') continue;
+
+    for (const item of order.items) {
+      const weight = Number(item.weightKg ?? item.kg ?? 0);
+      if (kgByCategory[item.category] !== undefined && Number.isFinite(weight)) {
+        kgByCategory[item.category] =
+          Math.round((kgByCategory[item.category] + weight) * 100) / 100;
+        totalKg = Math.round((totalKg + weight) * 100) / 100;
+      }
+    }
+
+    const zone = (order.county || order.deliveryZone || 'General Nairobi').trim();
+    const area = (order.area || order.deliveryAddress || 'Standard Delivery').trim();
+    if (!deliveryGroups[zone]) {
+      deliveryGroups[zone] = [];
+    }
+    let areaBucket = deliveryGroups[zone].find(
+      (b) => b.address.toLowerCase() === area.toLowerCase()
+    );
+    if (!areaBucket) {
+      areaBucket = { zone, address: area, orders: [] };
+      deliveryGroups[zone].push(areaBucket);
+    }
+    areaBucket.orders.push(order);
+  }
+
+  return {
+    countsByStatus,
+    kgByCategory,
+    totalKg,
+    deliveryGroups,
+  };
+}
+
+export function escapeCsvCell(value: unknown): string {
+  const str = String(value ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const escaped = str.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+export function buildOrdersCsv(orders: Order[]): string {
+  const headers = [
+    'Order Number',
+    'Date',
+    'Customer Name',
+    'Phone',
+    'Client Type',
+    'County',
+    'Area',
+    'Items',
+    'Total Kg',
+    'Notes',
+    'Status',
+  ];
+
+  const rows = orders.map((order) => {
+    const totalKg = calculateOrderTotalWeightKg(order.items);
+    const itemsStr = order.items
+      .map((i) => `${i.productName} (${formatKg(i.weightKg)})`)
+      .join('; ');
+    const formattedDate = new Date(order.createdAt).toLocaleString('en-KE', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const notesText = [order.notes || order.orderNotes, order.deliveryInstructions]
+      .filter((n) => Boolean(n && n.trim()))
+      .join(' | ');
+
+    return [
+      escapeCsvCell(order.orderNumber),
+      escapeCsvCell(formattedDate),
+      escapeCsvCell(order.customerName),
+      escapeCsvCell(formatKenyanPhonePlus254(order.customerPhone)),
+      escapeCsvCell(order.clientType),
+      escapeCsvCell(order.county || order.deliveryZone),
+      escapeCsvCell(order.area || order.deliveryAddress),
+      escapeCsvCell(itemsStr),
+      escapeCsvCell(totalKg.toFixed(2)),
+      escapeCsvCell(notesText),
+      escapeCsvCell(order.status),
+    ].join(',');
+  });
+
+  return [headers.map(escapeCsvCell).join(','), ...rows].join('\n');
 }
 
 export function readNeedsAttentionCollapsed(): boolean {

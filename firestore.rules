@@ -26,6 +26,10 @@ service cloud.firestore {
       return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidCounterId(id) {
+      return id is string && id.matches('^orders_[0-9]{4}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -56,48 +60,55 @@ service cloud.firestore {
     // Validation Blueprint: Product (matches firebase-blueprint.json)
     function isValidProduct(data) {
       return data.keys().hasAll([
-          'id', 'name', 'category', 'cutType', 'description',
-          'imageKey', 'isVisible', 'isOutOfStock', 'updatedAt'
+          'id', 'name', 'category', 'description', 'imageKey', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'name', 'category', 'cutType', 'description',
-          'imageKey', 'isVisible', 'isOutOfStock', 'isAvailableToday', 'popular', 'sortOrder',
-          'pricePerKg', 'stockKg', 'lowStockThresholdKg', 'updatedAt'
+          'id', 'name', 'category', 'cutType', 'cuts', 'description',
+          'imageUrl', 'imageKey', 'visible', 'isVisible',
+          'availableToday', 'isAvailableToday', 'isOutOfStock', 'popular',
+          'sortOrder', 'pricePerKg', 'stockKg', 'lowStockThresholdKg', 'updatedAt'
         ])
         && data.id is string && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && data.category is string && data.category in ['Beef', 'Goat', 'Chicken', 'Pork']
-        && data.cutType is string && data.cutType.size() >= 2 && data.cutType.size() <= 40
         && data.description is string && data.description.size() >= 2 && data.description.size() <= 280
         && data.imageKey is string && data.imageKey in ['beef', 'goat', 'chicken', 'pork']
-        && data.isVisible is bool
-        && data.isOutOfStock is bool
-        && data.updatedAt is timestamp
+        && (('visible' in data && data.visible is bool) || ('isVisible' in data && data.isVisible is bool))
+        && (!('visible' in data) || data.visible is bool)
+        && (!('isVisible' in data) || data.isVisible is bool)
+        && (!('availableToday' in data) || data.availableToday is bool)
         && (!('isAvailableToday' in data) || data.isAvailableToday is bool)
+        && (!('isOutOfStock' in data) || data.isOutOfStock is bool)
+        && (!('cutType' in data) || (data.cutType is string && data.cutType.size() >= 2 && data.cutType.size() <= 40))
+        && (!('cuts' in data) || (data.cuts is list && data.cuts.size() >= 1 && data.cuts.size() <= 20))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
         && (!('popular' in data) || data.popular is bool)
         && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000))
         && (!('pricePerKg' in data) || (data.pricePerKg is number && data.pricePerKg >= 0 && data.pricePerKg <= 50000))
         && (!('stockKg' in data) || (data.stockKg is number && data.stockKg >= 0 && data.stockKg <= 100000))
-        && (!('lowStockThresholdKg' in data) || (data.lowStockThresholdKg is number && data.lowStockThresholdKg >= 0 && data.lowStockThresholdKg <= 1000));
+        && (!('lowStockThresholdKg' in data) || (data.lowStockThresholdKg is number && data.lowStockThresholdKg >= 0 && data.lowStockThresholdKg <= 1000))
+        && data.updatedAt is timestamp;
     }
 
     // Validation Blueprint: OrderItem (bounded 1..25 items, strictly positive weightKg > 0)
     function isValidOrderItem(item) {
       return item is map
         && item.keys().hasAll([
-          'productId', 'productName', 'category', 'pricePerKg',
-          'weightKg', 'subtotalKes', 'prepNotes'
+          'productId', 'productName', 'category', 'weightKg', 'prepNotes'
         ])
         && item.keys().hasOnly([
-          'productId', 'productName', 'category', 'pricePerKg',
-          'weightKg', 'subtotalKes', 'prepNotes'
+          'productId', 'productName', 'meat', 'category', 'cut',
+          'pricePerKg', 'weightKg', 'kg', 'subtotalKes', 'prepNotes'
         ])
         && item.productId is string && item.productId.size() >= 2 && item.productId.size() <= 64
         && item.productName is string && item.productName.size() >= 2 && item.productName.size() <= 120
+        && (!('meat' in item) || (item.meat is string && item.meat.size() >= 2 && item.meat.size() <= 120))
         && item.category is string && item.category in ['Beef', 'Goat', 'Chicken', 'Pork']
-        && item.pricePerKg is number && item.pricePerKg >= 0 && item.pricePerKg <= 50000
+        && (!('cut' in item) || (item.cut is string && item.cut.size() >= 2 && item.cut.size() <= 60))
         && item.weightKg is number && item.weightKg > 0 && item.weightKg <= 5000
-        && item.subtotalKes is number && item.subtotalKes >= 0 && item.subtotalKes <= 10000000
+        && (!('kg' in item) || (item.kg is number && item.kg > 0 && item.kg <= 5000))
+        && (!('pricePerKg' in item) || (item.pricePerKg is number && item.pricePerKg >= 0 && item.pricePerKg <= 50000))
+        && (!('subtotalKes' in item) || (item.subtotalKes is number && item.subtotalKes >= 0 && item.subtotalKes <= 10000000))
         && item.prepNotes is string && item.prepNotes.size() <= 160;
     }
 
@@ -132,6 +143,23 @@ service cloud.firestore {
         && (items.size() <= 24 || isValidOrderItem(items[24]));
     }
 
+    function isValidStatusHistoryEntry(entry) {
+      return entry is map
+        && entry.keys().hasAll(['status', 'time', 'adminUid'])
+        && entry.keys().hasOnly(['status', 'time', 'adminUid', 'adminName'])
+        && entry.status is string && entry.status in ['New', 'Called', 'Confirmed', 'Delivered', 'Cancelled']
+        && entry.time is string && entry.time.size() >= 10 && entry.time.size() <= 40
+        && entry.adminUid is string && entry.adminUid.size() >= 2 && entry.adminUid.size() <= 128
+        && (!('adminName' in entry) || (entry.adminName is string && entry.adminName.size() <= 100));
+    }
+
+    function isValidStatusHistory(history) {
+      return history is list
+        && history.size() >= 1
+        && history.size() <= 30
+        && isValidStatusHistoryEntry(history[0]);
+    }
+
     // Validation Blueprint: Order (matches firebase-blueprint.json)
     function isValidOrder(data) {
       return data.keys().hasAll([
@@ -142,9 +170,10 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'orderNumber', 'source', 'clientType', 'createdAt', 'serverCreatedAt', 'updatedAt',
-          'deliveredAt', 'customerName', 'customerPhone', 'customerPhoneNormalized',
-          'deliveryZone', 'deliveryAddress', 'deliveryInstructions',
-          'deliveryDate', 'deliverySlot', 'channel', 'items', 'orderNotes', 'status',
+          'updatedBy', 'dateKey', 'deliveredAt', 'customerName', 'customerPhone', 'phone',
+          'customerPhoneNormalized', 'deliveryZone', 'county', 'deliveryAddress', 'area',
+          'deliveryInstructions', 'deliveryDate', 'deliverySlot', 'channel', 'items',
+          'totalKg', 'orderNotes', 'notes', 'adminNotes', 'status', 'statusHistory',
           'subtotalKes', 'deliveryFeeKes', 'totalKes', 'stockDeducted'
         ])
         && data.id is string && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
@@ -154,12 +183,17 @@ service cloud.firestore {
         && data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40
         && data.serverCreatedAt is timestamp
         && data.updatedAt is timestamp
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() >= 2 && data.updatedBy.size() <= 128))
+        && (!('dateKey' in data) || (data.dateKey is string && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
         && (!('deliveredAt' in data) || data.deliveredAt == null || data.deliveredAt is timestamp)
         && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
         && data.customerPhone is string && data.customerPhone.size() >= 9 && data.customerPhone.size() <= 24
+        && (!('phone' in data) || (data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 24))
         && data.customerPhoneNormalized is string && data.customerPhoneNormalized.size() >= 12 && data.customerPhoneNormalized.size() <= 15 && data.customerPhoneNormalized.matches('^254[17][0-9]{8}$')
         && data.deliveryZone is string && data.deliveryZone.size() >= 2 && data.deliveryZone.size() <= 100
+        && (!('county' in data) || (data.county is string && data.county.size() >= 2 && data.county.size() <= 100))
         && data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 200
+        && (!('area' in data) || (data.area is string && data.area.size() >= 3 && data.area.size() <= 200))
         && data.deliveryInstructions is string && data.deliveryInstructions.size() <= 240
         && data.deliveryDate is string && data.deliveryDate.size() >= 6 && data.deliveryDate.size() <= 32
         && data.deliverySlot is string && data.deliverySlot in [
@@ -171,8 +205,12 @@ service cloud.firestore {
         ]
         && data.channel is string && data.channel in ['whatsapp', 'email']
         && isValidOrderItems(data.items)
+        && (!('totalKg' in data) || (data.totalKg is number && data.totalKg > 0 && data.totalKg <= 50000))
         && data.orderNotes is string && data.orderNotes.size() <= 500
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 2000))
         && data.status is string && data.status in ['New', 'Called', 'Confirmed', 'Delivered', 'Cancelled']
+        && (!('statusHistory' in data) || isValidStatusHistory(data.statusHistory))
         && (!('subtotalKes' in data) || (data.subtotalKes is number && data.subtotalKes >= 0 && data.subtotalKes <= 10000000))
         && (!('deliveryFeeKes' in data) || (data.deliveryFeeKes is number && data.deliveryFeeKes >= 0 && data.deliveryFeeKes <= 100000))
         && (!('totalKes' in data) || (data.totalKes is number && data.totalKes >= 0 && data.totalKes <= 10100000))
@@ -189,16 +227,43 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    // Validation Blueprint: CustomerRecord (strictly admin-only)
+    // Validation Blueprint: CustomerRecord (keyed by normalized 254 phone, strictly admin-readable)
     function isValidCustomerRecord(data) {
-      return data.keys().hasAll(['phoneNormalized', 'customerName', 'customerPhone', 'clientType', 'updatedAt'])
-        && data.keys().hasOnly(['phoneNormalized', 'customerName', 'customerPhone', 'clientType', 'defaultLocation', 'notes', 'updatedAt'])
+      return data.keys().hasAll(['phoneNormalized', 'phone', 'name', 'clientType', 'orderCount', 'totalKg', 'lastOrderAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'phoneNormalized', 'phone', 'customerPhone', 'name', 'customerName',
+          'clientType', 'county', 'area', 'defaultLocation', 'notes',
+          'orderCount', 'totalKg', 'lastOrderAt', 'lastOrderId', 'updatedAt'
+        ])
         && data.phoneNormalized is string && data.phoneNormalized.size() >= 12 && data.phoneNormalized.size() <= 15 && data.phoneNormalized.matches('^254[17][0-9]{8}$')
-        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
-        && data.customerPhone is string && data.customerPhone.size() >= 9 && data.customerPhone.size() <= 24
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 24
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
         && data.clientType is string && data.clientType in ['Household', 'Hotel', 'Supermarket']
+        && (!('county' in data) || (data.county is string && data.county.size() <= 100))
+        && (!('area' in data) || (data.area is string && data.area.size() <= 200))
         && (!('defaultLocation' in data) || (data.defaultLocation is string && data.defaultLocation.size() <= 240))
         && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.orderCount is int && data.orderCount >= 1 && data.orderCount <= 1000000
+        && data.totalKg is number && data.totalKg > 0 && data.totalKg <= 10000000
+        && data.lastOrderAt is string && data.lastOrderAt.size() >= 10 && data.lastOrderAt.size() <= 40
+        && (!('lastOrderId' in data) || (data.lastOrderId is string && isValidId(data.lastOrderId)))
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Order Sequence Counter (no PII)
+    function isValidCounterDoc(data) {
+      return data.keys().hasAll(['year', 'seq', 'updatedAt'])
+        && data.keys().hasOnly(['year', 'seq', 'updatedAt'])
+        && data.year is int && data.year >= 2024 && data.year <= 2100
+        && data.seq is int && data.seq >= 1 && data.seq <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Per-Admin Dashboard Settings
+    function isValidAdminSettings(data) {
+      return data.keys().hasOnly(['soundEnabled', 'needsAttentionCollapsed', 'updatedAt'])
+        && (!('soundEnabled' in data) || data.soundEnabled is bool)
+        && (!('needsAttentionCollapsed' in data) || data.needsAttentionCollapsed is bool)
         && data.updatedAt is timestamp;
     }
 
@@ -258,11 +323,37 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    // Order sequence counters (atomic transactional VBL-YYYY-NNN generator; zero PII)
+    match /counters/{counterId} {
+      allow get: if isValidCounterId(counterId);
+      allow list, delete: if false;
+      allow create: if isValidCounterId(counterId)
+        && isValidCounterDoc(incoming())
+        && incoming().seq == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isValidCounterId(counterId)
+        && isValidCounterDoc(incoming())
+        && incoming().year == existing().year
+        && incoming().seq == existing().seq + 1
+        && incoming().updatedAt == request.time;
+    }
+
+    // Per-admin dashboard preferences (sound alerts & collapsed panels)
+    match /adminSettings/{adminUid} {
+      allow get: if isAdmin() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, delete: if false;
+      allow create, update: if isAdmin()
+        && isValidId(adminUid)
+        && request.auth.uid == adminUid
+        && isValidAdminSettings(incoming())
+        && incoming().updatedAt == request.time;
+    }
+
     // Public catalog (visible cuts only); hidden cuts and all writes strictly by approved admins
     match /products/{productId} {
-      allow get: if isValidId(productId) && resource.data.isVisible == true;
+      allow get: if isValidId(productId) && (resource.data.visible == true || resource.data.isVisible == true);
       allow get: if isValidId(productId) && isAdmin();
-      allow list: if resource.data.isVisible == true;
+      allow list: if resource.data.visible == true || resource.data.isVisible == true;
       allow list: if isAdmin();
       allow create: if isAdmin()
         && isValidId(productId)
@@ -275,14 +366,15 @@ service cloud.firestore {
         && incoming().id == existing().id
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'category', 'cutType', 'description', 'imageKey',
-          'isVisible', 'isOutOfStock', 'isAvailableToday', 'popular', 'sortOrder',
+          'name', 'category', 'cutType', 'cuts', 'description', 'imageUrl', 'imageKey',
+          'visible', 'isVisible', 'availableToday', 'isAvailableToday',
+          'isOutOfStock', 'popular', 'sortOrder',
           'pricePerKg', 'stockKg', 'lowStockThresholdKg', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(productId);
     }
 
-    // Customer orders (contains PII): public creates New orders, approved admins read/manage all
+    // Customer orders (contains PII): public creates New orders only, approved admins read/manage all
     match /orders/{orderId} {
       allow get: if isAdmin() && isValidId(orderId);
       allow list: if isAdmin();
@@ -290,6 +382,7 @@ service cloud.firestore {
         && isValidOrder(incoming())
         && incoming().id == orderId
         && incoming().status == 'New'
+        && (!('adminNotes' in incoming()) || incoming().adminNotes == '')
         && (!('deliveredAt' in incoming()) || incoming().deliveredAt == null)
         && incoming().serverCreatedAt == request.time
         && incoming().updatedAt == request.time;
@@ -302,10 +395,13 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().serverCreatedAt == existing().serverCreatedAt
         && incoming().updatedAt == request.time
+        && (!('updatedBy' in incoming()) || incoming().updatedBy == request.auth.uid)
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'items', 'deliveryZone', 'deliveryAddress',
-          'deliveryInstructions', 'deliveryDate', 'deliverySlot',
-          'clientType', 'orderNotes', 'deliveredAt', 'updatedAt'
+          'status', 'items', 'totalKg', 'deliveryZone', 'county',
+          'deliveryAddress', 'area', 'deliveryInstructions',
+          'deliveryDate', 'deliverySlot', 'clientType',
+          'orderNotes', 'notes', 'adminNotes', 'statusHistory',
+          'deliveredAt', 'updatedBy', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(orderId);
 
@@ -331,24 +427,52 @@ service cloud.firestore {
       }
     }
 
-    // Admin-only customer directory (PII strictly restricted to approved admins)
+    // Customer directory (strictly admin-readable; public upserts allowed ONLY atomically with valid /orders/{lastOrderId})
     match /customers/{customerId} {
       allow get: if isAdmin() && isValidId(customerId);
       allow list: if isAdmin();
-      allow create: if isAdmin()
-        && isValidId(customerId)
+      allow create: if isValidId(customerId)
         && isValidCustomerRecord(incoming())
         && incoming().phoneNormalized == customerId
-        && incoming().updatedAt == request.time;
-      allow update: if isAdmin()
-        && isValidId(customerId)
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().orderCount == 1
+            && incoming().totalKg > 0 && incoming().totalKg <= 50000
+            && 'lastOrderId' in incoming()
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.customerPhoneNormalized == customerId
+          )
+        );
+      allow update: if isValidId(customerId)
         && isValidCustomerRecord(incoming())
         && incoming().phoneNormalized == existing().phoneNormalized
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'customerName', 'customerPhone', 'clientType',
-          'defaultLocation', 'notes', 'updatedAt'
-        ]);
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'customerName', 'phone', 'customerPhone', 'clientType',
+              'county', 'area', 'defaultLocation', 'notes',
+              'orderCount', 'totalKg', 'lastOrderAt', 'lastOrderId', 'updatedAt'
+            ])
+          )
+          || (
+            incoming().orderCount == existing().orderCount + 1
+            && incoming().totalKg > existing().totalKg
+            && incoming().totalKg <= existing().totalKg + 50000
+            && 'lastOrderId' in incoming()
+            && incoming().lastOrderId != existing().get('lastOrderId', '')
+            && existsAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId))
+            && getAfter(/databases/$(database)/documents/orders/$(incoming().lastOrderId)).data.customerPhoneNormalized == customerId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'phoneNormalized', 'phone', 'name', 'clientType',
+              'county', 'area', 'orderCount', 'totalKg',
+              'lastOrderAt', 'lastOrderId', 'updatedAt'
+            ])
+          )
+        );
       allow delete: if isAdmin() && isValidId(customerId);
     }
 

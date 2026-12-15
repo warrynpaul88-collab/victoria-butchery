@@ -1,167 +1,205 @@
-import { useMemo, useState } from 'react';
-import { Calendar, Download, FileSpreadsheet, Package, Printer, ShoppingBag } from 'lucide-react';
-import { formatKg, MEAT_CATEGORIES, ORDER_STATUS_META } from '../lib/butcheryLogic';
-import type { MeatCategory, Order, OrderStatus } from '../types';
+import { useEffect, useMemo, useState } from 'react';
+import { Calendar, Download, Loader2, Printer } from 'lucide-react';
+import { buildDailySummaryMetrics, buildOrdersCsv } from '../lib/adminDashboardLogic';
+import {
+  calculateOrderTotalWeightKg,
+  formatDateKey,
+  formatKg,
+  MEAT_CATEGORIES,
+  ORDER_STATUS_META,
+} from '../lib/butcheryLogic';
+import type { Order } from '../types';
 import { AnimatedCount } from './AnimatedCount';
 
 interface AdminDailySummaryProps {
   orders: Order[];
+  onFetchOrdersByDateRange?: (dateFrom: string, dateTo: string) => Promise<Order[]>;
   onNotify: (message: string) => void;
 }
 
-export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) {
-  const todayIso = useMemo(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  }, []);
+export function AdminDailySummary({
+  orders,
+  onFetchOrdersByDateRange,
+  onNotify,
+}: AdminDailySummaryProps) {
+  const todayIso = useMemo(() => formatDateKey(new Date()), []);
 
-  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
+  const [dateFrom, setDateFrom] = useState<string>(todayIso);
+  const [dateTo, setDateTo] = useState<string>(todayIso);
+  const [rangeOrders, setRangeOrders] = useState<Order[] | null>(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
-  const dayOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const orderDay = order.createdAt.slice(0, 10);
-      return orderDay === selectedDate;
-    });
-  }, [orders, selectedDate]);
+  // Fetch batched date-range orders from Firestore whenever the date/range changes
+  useEffect(() => {
+    let active = true;
+    const from = dateFrom || todayIso;
+    const to = dateTo || from;
 
-  // Group by meat type & sum kg
-  const kgByCategory = useMemo(() => {
-    const totals: Record<MeatCategory, number> = { Beef: 0, Goat: 0, Chicken: 0, Pork: 0 };
-    for (const order of dayOrders) {
-      if (order.status === 'Cancelled') continue;
-      for (const item of order.items) {
-        if (totals[item.category] !== undefined) {
-          totals[item.category] = Math.round((totals[item.category] + item.weightKg) * 100) / 100;
-        }
-      }
+    if (!onFetchOrdersByDateRange) {
+      setRangeOrders(null);
+      return;
     }
-    return totals;
-  }, [dayOrders]);
 
-  // Order counts by status
-  const countsByStatus = useMemo(() => {
-    const counts: Record<OrderStatus, number> = {
-      New: 0,
-      Called: 0,
-      Confirmed: 0,
-      Delivered: 0,
-      Cancelled: 0,
+    setLoadingSummary(true);
+    onFetchOrdersByDateRange(from, to)
+      .then((fetched) => {
+        if (!active) return;
+        setRangeOrders(fetched);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRangeOrders(null);
+      })
+      .finally(() => {
+        if (active) setLoadingSummary(false);
+      });
+
+    return () => {
+      active = false;
     };
-    for (const order of dayOrders) {
-      if (counts[order.status] !== undefined) {
-        counts[order.status] += 1;
-      }
-    }
-    return counts;
-  }, [dayOrders]);
+  }, [dateFrom, dateTo, onFetchOrdersByDateRange, todayIso]);
 
-  // Delivery list grouped by county (deliveryZone) and area (deliveryAddress)
-  const deliveryGroups = useMemo(() => {
-    const groups: Record<string, { zone: string; address: string; orders: Order[] }[]> = {};
-    for (const order of dayOrders) {
-      if (order.status === 'Cancelled') continue;
-      const zone = order.deliveryZone || 'General Nairobi';
-      if (!groups[zone]) {
-        groups[zone] = [];
-      }
-      // Group by address within zone
-      let areaBucket = groups[zone].find((b) => b.address.toLowerCase() === order.deliveryAddress.toLowerCase());
-      if (!areaBucket) {
-        areaBucket = { zone, address: order.deliveryAddress || 'Standard Delivery', orders: [] };
-        groups[zone].push(areaBucket);
-      }
-      areaBucket.orders.push(order);
+  const effectiveOrders = useMemo(() => {
+    const from = dateFrom <= dateTo ? dateFrom : dateTo;
+    const to = dateFrom <= dateTo ? dateTo : dateFrom;
+
+    if (rangeOrders !== null) {
+      return rangeOrders;
     }
-    return groups;
-  }, [dayOrders]);
+    return orders.filter((order) => {
+      const key = order.dateKey || formatDateKey(order.createdAt);
+      return key >= from && key <= to;
+    });
+  }, [dateFrom, dateTo, orders, rangeOrders]);
+
+  const metrics = useMemo(
+    () => buildDailySummaryMetrics(effectiveOrders),
+    [effectiveOrders]
+  );
+
+  const rangeLabel =
+    dateFrom === dateTo ? dateFrom : `${dateFrom <= dateTo ? dateFrom : dateTo} to ${dateFrom <= dateTo ? dateTo : dateFrom}`;
 
   const handlePrintDeliveryList = () => {
     window.print();
   };
 
-  const handleDownloadCsv = () => {
-    if (dayOrders.length === 0) {
-      onNotify('No orders found for the selected date to export.');
-      return;
+  const handleDownloadCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const from = dateFrom <= dateTo ? dateFrom : dateTo;
+      const to = dateFrom <= dateTo ? dateTo : dateFrom;
+      const exportList = onFetchOrdersByDateRange
+        ? await onFetchOrdersByDateRange(from, to)
+        : effectiveOrders;
+
+      if (exportList.length === 0) {
+        onNotify('No orders found for the selected date range to export.');
+        return;
+      }
+
+      const csvContent = buildOrdersCsv(exportList);
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute(
+        'download',
+        `victoria_butcheries_orders_${from === to ? from : `${from}_to_${to}`}.csv`
+      );
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      onNotify(`CSV export downloaded for ${rangeLabel} (${exportList.length} orders).`);
+    } finally {
+      setExportingCsv(false);
     }
-
-    const headers = [
-      'Order Number',
-      'Date & Time',
-      'Customer Name',
-      'Phone',
-      'Client Type',
-      'County/Zone',
-      'Delivery Area',
-      'Items & Cuts',
-      'Total Kilograms',
-      'Order Notes',
-      'Status',
-    ];
-
-    const rows = dayOrders.map((order) => {
-      const totalKg = order.items.reduce((sum, i) => sum + i.weightKg, 0);
-      const itemsStr = order.items.map((i) => `${i.productName} (${formatKg(i.weightKg)})`).join('; ');
-      const formattedDate = new Date(order.createdAt).toLocaleString('en-KE');
-
-      return [
-        `"${order.orderNumber}"`,
-        `"${formattedDate}"`,
-        `"${order.customerName.replace(/"/g, '""')}"`,
-        `"${order.customerPhone}"`,
-        `"${order.clientType}"`,
-        `"${order.deliveryZone.replace(/"/g, '""')}"`,
-        `"${order.deliveryAddress.replace(/"/g, '""')}"`,
-        `"${itemsStr.replace(/"/g, '""')}"`,
-        `"${totalKg.toFixed(2)} kg"`,
-        `"${order.orderNotes.replace(/"/g, '""')}"`,
-        `"${order.status}"`,
-      ].join(',');
-    });
-
-    const csvContent = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `victoria_butcheries_orders_${selectedDate}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    onNotify(`CSV export downloaded for ${selectedDate}.`);
   };
 
   return (
     <div className="space-y-6" data-testid="admin-daily-summary">
-      {/* Header & Date Picker */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header & Single Date / Date Range Picker */}
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
         <div>
           <p className="vb-eyebrow">Operations Analytics</p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] mt-1">
             Daily Summary &amp; Delivery List
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-xl">
-            Inspect total kilograms by meat type, order status breakdown, and delivery dispatch routes for any selected day.
+            Inspect total kilograms by meat type, order status breakdown, and dispatch routes for any day or date range.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 flex-wrap">
-          <div className="relative flex items-center">
-            <Calendar className="w-4 h-4 text-[var(--brand-accent-ink)] absolute left-3.5 pointer-events-none" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="vb-input min-h-[44px] pl-10 pr-4 py-2 text-xs sm:text-sm rounded-full font-mono font-medium"
-            />
+        <div className="flex items-end gap-2.5 shrink-0 flex-wrap">
+          <div>
+            <label
+              htmlFor="summary-date-from"
+              className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1"
+            >
+              From date
+            </label>
+            <div className="relative flex items-center">
+              <Calendar className="w-4 h-4 text-[var(--brand-accent-ink)] absolute left-3.5 pointer-events-none" />
+              <input
+                id="summary-date-from"
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setDateFrom(val);
+                  if (val && (!dateTo || dateTo < val)) {
+                    setDateTo(val);
+                  }
+                }}
+                className="vb-input min-h-[44px] pl-10 pr-3.5 py-2 text-xs sm:text-sm rounded-full font-mono font-medium"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="summary-date-to"
+              className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1"
+            >
+              To date
+            </label>
+            <div className="relative flex items-center">
+              <Calendar className="w-4 h-4 text-[var(--brand-accent-ink)] absolute left-3.5 pointer-events-none" />
+              <input
+                id="summary-date-to"
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="vb-input min-h-[44px] pl-10 pr-3.5 py-2 text-xs sm:text-sm rounded-full font-mono font-medium"
+              />
+            </div>
           </div>
 
           <button
             type="button"
-            onClick={handleDownloadCsv}
-            className="vb-btn-primary px-4 py-2.5 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shadow-md"
+            onClick={() => {
+              setDateFrom(todayIso);
+              setDateTo(todayIso);
+            }}
+            className="vb-btn-outline px-3.5 py-2.5 min-h-[44px] text-xs cursor-pointer"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
+            Today
+          </button>
+
+          <button
+            type="button"
+            disabled={exportingCsv}
+            onClick={() => void handleDownloadCsv()}
+            data-testid="summary-download-csv"
+            className="vb-btn-primary px-4 py-2.5 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50"
+          >
+            {exportingCsv ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Download className="w-4 h-4" aria-hidden="true" />
+            )}
             <span>Download CSV</span>
           </button>
         </div>
@@ -171,14 +209,18 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {(['New', 'Called', 'Confirmed', 'Delivered', 'Cancelled'] as const).map((status) => {
           const meta = ORDER_STATUS_META[status];
-          const count = countsByStatus[status];
+          const count = metrics.countsByStatus[status];
           return (
             <div key={status} className={`vb-admin-card rounded-2xl p-4 border-t-4 ${meta.borderClass}`}>
               <span className={`text-[10px] font-bold uppercase tracking-wider ${meta.textClass}`}>
                 {status}
               </span>
               <p className="mt-2 text-2xl sm:text-3xl font-mono font-bold text-[var(--text-primary)]">
-                <AnimatedCount value={count} />
+                {loadingSummary ? (
+                  <span className="inline-block h-8 w-10 rounded-lg admin-skeleton-shimmer align-middle" />
+                ) : (
+                  <AnimatedCount value={count} />
+                )}
               </p>
             </div>
           );
@@ -187,23 +229,23 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
 
       {/* 2. Total Kilograms Grouped by Meat Type */}
       <div className="vb-admin-card rounded-3xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Total Kilograms by Meat Type ({selectedDate})
+              Total Kilograms by Meat Type ({rangeLabel})
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Aggregated total weight across all active orders for the day.
+              Aggregated total weight across active (non-cancelled) orders in range ({formatKg(metrics.totalKg)} overall).
             </p>
           </div>
           <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] border border-[var(--brand-gold)]/40">
-            {dayOrders.length} {dayOrders.length === 1 ? 'Order' : 'Orders'} Total
+            {effectiveOrders.length} {effectiveOrders.length === 1 ? 'Order' : 'Orders'}
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {MEAT_CATEGORIES.map((cat) => {
-            const kg = kgByCategory[cat];
+            const kg = metrics.kgByCategory[cat];
             return (
               <div key={cat} className="vb-surface-muted rounded-2xl p-4 border border-[var(--border-subtle)] space-y-1">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-accent-ink)]">
@@ -220,13 +262,13 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
 
       {/* 3. Delivery List Grouped by County & Area */}
       <div className="vb-admin-card rounded-3xl p-6 space-y-6 print:shadow-none print:border-none">
-        <div className="flex items-center justify-between print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
           <div>
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Delivery Routing List ({selectedDate})
+              Delivery Routing List ({rangeLabel})
             </h2>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Grouped by delivery zone and area for dispatch coordination.
+              Grouped by county/zone and delivery area for dispatch coordination.
             </p>
           </div>
           <button
@@ -239,13 +281,18 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
           </button>
         </div>
 
-        {Object.keys(deliveryGroups).length === 0 ? (
+        {loadingSummary ? (
+          <div className="p-8 text-center text-xs text-[var(--text-muted)] flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Loading orders for {rangeLabel}...</span>
+          </div>
+        ) : Object.keys(metrics.deliveryGroups).length === 0 ? (
           <div className="p-8 text-center text-xs text-[var(--text-muted)]">
-            No active deliveries scheduled for {selectedDate}.
+            No active deliveries scheduled for {rangeLabel}.
           </div>
         ) : (
           <div className="space-y-6">
-            {Object.entries(deliveryGroups).map(([zone, areas]) => (
+            {Object.entries(metrics.deliveryGroups).map(([zone, areas]) => (
               <div key={zone} className="space-y-3">
                 <h3 className="font-display text-sm font-bold text-[var(--brand-accent-ink)] uppercase tracking-wider border-b border-[var(--border-subtle)] pb-1.5">
                   Region: {zone}
@@ -266,7 +313,7 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
                         {area.orders.map((order) => (
                           <div key={order.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-mono font-bold text-[var(--text-primary)]">{order.orderNumber}</span>
                                 <span className="font-semibold text-[var(--text-primary)]">{order.customerName}</span>
                                 <span className="font-mono text-[var(--text-muted)]">({order.customerPhone})</span>
@@ -275,8 +322,8 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
                                 Items: {order.items.map((i) => `${i.productName} (${formatKg(i.weightKg)})`).join(', ')}
                               </p>
                             </div>
-                            <span className="font-mono font-bold text-xs text-[var(--brand-accent-ink)]">
-                              {formatKg(order.items.reduce((s, i) => s + i.weightKg, 0))}
+                            <span className="font-mono font-bold text-xs text-[var(--brand-accent-ink)] shrink-0">
+                              {formatKg(order.totalKg ?? calculateOrderTotalWeightKg(order.items))}
                             </span>
                           </div>
                         ))}

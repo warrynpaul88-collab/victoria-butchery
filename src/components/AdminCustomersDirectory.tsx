@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ChevronDown,
+  Loader2,
   MapPin,
   MessageCircle,
   Phone,
@@ -12,8 +13,10 @@ import {
 import {
   buildCustomerDirectWhatsAppUrl,
   buildCustomerDirectory,
+  customerRecordToDirectoryEntry,
   filterCustomerDirectory,
   formatOrderItemsSummary,
+  type CustomerDirectoryEntry,
 } from '../lib/adminDashboardLogic';
 import {
   calculateOrderTotalWeightKg,
@@ -21,25 +24,49 @@ import {
   formatKg,
   ORDER_STATUS_META,
 } from '../lib/butcheryLogic';
-import type { ClientType, Order } from '../types';
+import type { ClientType, CustomerRecord, Order } from '../types';
 import { CustomersDirectorySkeleton } from './AdminSkeletons';
 
 interface AdminCustomersDirectoryProps {
+  customers?: CustomerRecord[];
+  customersLoading?: boolean;
+  hasMoreCustomers?: boolean;
+  loadingMoreCustomers?: boolean;
   orders: Order[];
   ordersLoading: boolean;
+  onLoadMoreCustomers?: () => Promise<void>;
+  onFetchCustomerOrders?: (phoneNormalized: string) => Promise<Order[]>;
   onSelectOrder: (orderId: string) => void;
 }
 
 export function AdminCustomersDirectory({
+  customers = [],
+  customersLoading = false,
+  hasMoreCustomers = false,
+  loadingMoreCustomers = false,
   orders,
   ordersLoading,
+  onLoadMoreCustomers,
+  onFetchCustomerOrders,
   onSelectOrder,
 }: AdminCustomersDirectoryProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [clientTypeFilter, setClientTypeFilter] = useState<'All' | ClientType>('All');
   const [expandedCustomerIds, setExpandedCustomerIds] = useState<Record<string, boolean>>({});
+  const [loadedHistoryByPhone, setLoadedHistoryByPhone] = useState<Record<string, Order[]>>({});
+  const [loadingHistoryPhone, setLoadingHistoryPhone] = useState<string | null>(null);
 
-  const allCustomers = useMemo(() => buildCustomerDirectory(orders), [orders]);
+  const allCustomers: CustomerDirectoryEntry[] = useMemo(() => {
+    if (customers.length > 0) {
+      return customers.map((record) => {
+        const localOrders = orders.filter(
+          (o) => o.customerPhoneNormalized === record.phoneNormalized
+        );
+        return customerRecordToDirectoryEntry(record, localOrders);
+      });
+    }
+    return buildCustomerDirectory(orders);
+  }, [customers, orders]);
 
   const filteredCustomers = useMemo(
     () => filterCustomerDirectory(allCustomers, searchQuery, clientTypeFilter),
@@ -47,12 +74,31 @@ export function AdminCustomersDirectory({
   );
 
   const hasFilters = searchQuery.trim().length > 0 || clientTypeFilter !== 'All';
+  const isLoading = customersLoading || (customers.length === 0 && ordersLoading);
 
-  const toggleExpand = (customerId: string) => {
+  const toggleExpand = async (customer: CustomerDirectoryEntry) => {
+    const nextExpanded = !expandedCustomerIds[customer.id];
     setExpandedCustomerIds((prev) => ({
       ...prev,
-      [customerId]: !prev[customerId],
+      [customer.id]: nextExpanded,
     }));
+
+    if (
+      nextExpanded &&
+      onFetchCustomerOrders &&
+      !loadedHistoryByPhone[customer.customerPhoneNormalized]
+    ) {
+      setLoadingHistoryPhone(customer.customerPhoneNormalized);
+      try {
+        const fetched = await onFetchCustomerOrders(customer.customerPhoneNormalized);
+        setLoadedHistoryByPhone((prev) => ({
+          ...prev,
+          [customer.customerPhoneNormalized]: fetched,
+        }));
+      } finally {
+        setLoadingHistoryPhone(null);
+      }
+    }
   };
 
   return (
@@ -64,7 +110,7 @@ export function AdminCustomersDirectory({
             Customers
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-            Built automatically from real customer orders, grouped by phone number with quick Call and WhatsApp contact.
+            Customer profiles grouped by normalized +254 phone number with order counts, total kilograms, and direct Call &amp; WhatsApp shortcuts.
           </p>
         </div>
 
@@ -131,7 +177,7 @@ export function AdminCustomersDirectory({
       </div>
 
       {/* Directory Content */}
-      {ordersLoading ? (
+      {isLoading ? (
         <CustomersDirectorySkeleton />
       ) : allCustomers.length === 0 ? (
         <div
@@ -161,10 +207,14 @@ export function AdminCustomersDirectory({
         <div className="space-y-3">
           {filteredCustomers.map((customer) => {
             const isExpanded = Boolean(expandedCustomerIds[customer.id]);
+            const historyOrders =
+              loadedHistoryByPhone[customer.customerPhoneNormalized] ?? customer.orders;
+            const isLoadingHistory =
+              loadingHistoryPhone === customer.customerPhoneNormalized;
             const telHref = `tel:${customer.customerPhone.replace(/\s+/g, '')}`;
             const whatsappHref = buildCustomerDirectWhatsAppUrl(
               customer.customerPhone,
-              customer.orders[0]?.orderNumber,
+              historyOrders[0]?.orderNumber,
               customer.customerName
             );
 
@@ -245,7 +295,7 @@ export function AdminCustomersDirectory({
 
                     <button
                       type="button"
-                      onClick={() => toggleExpand(customer.id)}
+                      onClick={() => void toggleExpand(customer)}
                       aria-expanded={isExpanded}
                       className="min-h-[44px] px-3.5 py-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface-muted)] hover:border-[var(--brand-gold)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                     >
@@ -261,54 +311,81 @@ export function AdminCustomersDirectory({
 
                 {isExpanded && (
                   <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] divide-y divide-[var(--border-subtle)]">
-                    {customer.orders.map((order) => {
-                      const statusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
-                      const totalKg = calculateOrderTotalWeightKg(order.items);
-                      return (
-                        <button
-                          key={order.id}
-                          type="button"
-                          onClick={() => onSelectOrder(order.id)}
-                          className="w-full min-h-[52px] px-4 sm:px-5 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono tabular-nums text-xs font-bold text-[var(--text-primary)]">
-                                {order.orderNumber}
+                    {isLoadingHistory ? (
+                      <div className="p-4 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Loading customer order history...</span>
+                      </div>
+                    ) : historyOrders.length === 0 ? (
+                      <div className="p-4 text-xs text-[var(--text-muted)]">
+                        No recent orders loaded for this customer.
+                      </div>
+                    ) : (
+                      historyOrders.map((order) => {
+                        const statusMeta =
+                          ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
+                        const totalKg =
+                          order.totalKg ?? calculateOrderTotalWeightKg(order.items);
+                        return (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => onSelectOrder(order.id)}
+                            className="w-full min-h-[52px] px-4 sm:px-5 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono tabular-nums text-xs font-bold text-[var(--text-primary)]">
+                                  {order.orderNumber}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors duration-300 ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                                >
+                                  {order.status}
+                                </span>
+                                <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                                  {new Date(order.createdAt).toLocaleString('en-KE', {
+                                    dateStyle: 'medium',
+                                    timeStyle: 'short',
+                                  })}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[var(--text-secondary)] truncate mt-1">
+                                {formatOrderItemsSummary(order, 3)}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="font-mono tabular-nums text-xs font-bold text-[var(--brand-accent-ink)]">
+                                {formatKg(totalKg)}
                               </span>
-                              <span
-                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors duration-300 ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
-                              >
-                                {order.status}
-                              </span>
-                              <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                                {new Date(order.createdAt).toLocaleString('en-KE', {
-                                  dateStyle: 'medium',
-                                  timeStyle: 'short',
-                                })}
+                              <span className="text-xs font-semibold text-[var(--brand-accent-ink)]">
+                                Inspect &rarr;
                               </span>
                             </div>
-                            <p className="text-xs text-[var(--text-secondary)] truncate mt-1">
-                              {formatOrderItemsSummary(order, 3)}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="font-mono tabular-nums text-xs font-bold text-[var(--brand-accent-ink)]">
-                              {formatKg(totalKg)}
-                            </span>
-                            <span className="text-xs font-semibold text-[var(--brand-accent-ink)]">
-                              Inspect &rarr;
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })
+                    )}
                   </div>
                 )}
               </div>
             );
           })}
+
+          {hasMoreCustomers && onLoadMoreCustomers && (
+            <div className="pt-2 flex justify-center">
+              <button
+                type="button"
+                disabled={loadingMoreCustomers}
+                onClick={() => void onLoadMoreCustomers()}
+                className="vb-btn-outline min-h-[44px] px-6 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {loadingMoreCustomers && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{loadingMoreCustomers ? 'Loading more...' : 'Load more customers'}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -4,7 +4,6 @@ import {
   buildBulkOrderWhatsAppUrl,
   BUSINESS_INFO,
   formatKg,
-  getCategoryStockTotals,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
 import { SITE_IMAGES } from '../lib/images';
@@ -15,6 +14,7 @@ import type { ImageKey, MeatCategory, Product } from '../types';
 
 interface ProductsPageProps {
   products: Product[];
+  productsLoading?: boolean;
   cartCount: number;
   onOpenOrderPanel: (category: MeatCategory) => void;
   onOpenCart: () => void;
@@ -78,6 +78,7 @@ const PROCESS_STEPS = [
 
 export function ProductsPage({
   products,
+  productsLoading = false,
   cartCount,
   onOpenOrderPanel,
   onOpenCart,
@@ -90,7 +91,6 @@ export function ProductsPage({
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
-  const categoryTotals = getCategoryStockTotals(products);
   const bulkWhatsAppUrl = buildBulkOrderWhatsAppUrl();
 
   const filteredProducts = useMemo(() => {
@@ -104,7 +104,8 @@ export function ProductsPage({
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q)
+          p.category.toLowerCase().includes(q) ||
+          (p.cuts ?? []).some((c) => c.toLowerCase().includes(q))
       );
     }
     return list;
@@ -223,7 +224,43 @@ export function ProductsPage({
 
         {/* Product Cards Grid */}
         {/* Product Cuts Cards Grid */}
-        {filteredProducts.length === 0 ? (
+        {productsLoading ? (
+          <div className="grid gap-6 w-full" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}>
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="h-[420px] sm:h-[450px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="vb-card rounded-3xl p-10 sm:p-12 text-center space-y-4" data-testid="products-empty-catalog">
+            <p className="font-display text-xl font-bold text-[var(--text-primary)]">
+              Fresh Cuts Catalog Updating
+            </p>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+              Our butchers are updating today&rsquo;s cuts list. You can still place custom beef, goat, chicken, or pork orders directly by phone or WhatsApp.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={bulkWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="vb-btn-primary px-5 py-2.5 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                <span>Order on WhatsApp</span>
+              </a>
+              <a
+                href={`tel:+${BUSINESS_INFO.primaryPhoneRaw}`}
+                className="vb-btn-outline px-5 py-2.5 min-h-[44px] text-xs sm:text-sm inline-flex items-center gap-2"
+              >
+                <Phone className="w-4 h-4" aria-hidden="true" />
+                <span>Call {BUSINESS_INFO.primaryPhoneDisplay}</span>
+              </a>
+            </div>
+          </div>
+        ) : filteredProducts.length === 0 ? (
           <div className="vb-card rounded-3xl p-10 text-center space-y-3">
             <p className="font-display text-lg font-bold text-[var(--text-primary)]">
               No cuts found matching your search
@@ -249,9 +286,15 @@ export function ProductsPage({
             data-testid="products-page-grid"
           >
             {filteredProducts.map((product, idx) => {
-              const isSoldOutToday = product.isAvailableToday === false;
+              const isSoldOutToday =
+                product.availableToday === false || product.isAvailableToday === false;
               const isOutOfStock = product.isOutOfStock || product.stockKg <= 0;
               const isDisabled = isSoldOutToday || isOutOfStock;
+              const resolvedImage = product.imageUrl || SITE_IMAGES.categories[product.imageKey];
+              const cutsLabel =
+                product.cuts && product.cuts.length > 0
+                  ? product.cuts.join(' · ')
+                  : product.cutType;
 
               return (
                 <ScrollReveal key={product.id} delayMs={(idx % 6) * 50} className="min-w-0">
@@ -266,7 +309,7 @@ export function ProductsPage({
                     }`}
                   >
                     <img
-                      src={SITE_IMAGES.categories[product.imageKey]}
+                      src={resolvedImage}
                       alt={`${product.name} — Victoria Butcheries Limited`}
                       referrerPolicy="no-referrer"
                       loading="lazy"
@@ -300,7 +343,7 @@ export function ProductsPage({
                           </span>
                         ) : (
                           <span className="text-[10px] font-semibold text-emerald-300 px-2.5 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 uppercase tracking-wider">
-                            In Stock
+                            Available today
                           </span>
                         )}
                       </div>
@@ -314,12 +357,12 @@ export function ProductsPage({
                           <p className="mt-2 text-xs sm:text-sm text-[var(--brand-cream)]/92 leading-relaxed line-clamp-2">
                             {product.description}
                           </p>
-                          <div className="mt-2.5 pt-2 border-t border-[var(--brand-gold)]/30 flex items-center justify-between text-[11px] text-[var(--brand-cream)]/80">
-                            <span className="uppercase tracking-wider text-[var(--brand-gold-light)] font-semibold">
-                              Cut: {product.cutType}
+                          <div className="mt-2.5 pt-2 border-t border-[var(--brand-gold)]/30 flex items-center justify-between gap-2 text-[11px] text-[var(--brand-cream)]/80">
+                            <span className="uppercase tracking-wider text-[var(--brand-gold-light)] font-semibold truncate">
+                              Cuts: {cutsLabel}
                             </span>
-                            <span className="font-mono tabular-nums">
-                              {formatKg(product.stockKg)} on hand
+                            <span className="font-mono tabular-nums shrink-0">
+                              {product.stockKg < 500 ? `${formatKg(product.stockKg)} on hand` : 'Freshly cut'}
                             </span>
                           </div>
                         </div>

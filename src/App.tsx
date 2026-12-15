@@ -34,9 +34,21 @@ function getRouteFromPath(): 'store' | 'products' | 'admin' {
 }
 
 export function App() {
+  const [route, setRoute] = useState<'store' | 'products' | 'admin'>(getRouteFromPath);
+
   const {
     products,
     orders,
+    orderCounts,
+    hasMoreOrders,
+    loadingMoreOrders,
+    newlyAddedOrdersEvent,
+    modifiedOrdersEvent,
+    customers,
+    customersLoading,
+    hasMoreCustomers,
+    loadingMoreCustomers,
+    adminSettings,
     cart,
     firebaseUser,
     authReady,
@@ -48,6 +60,13 @@ export function App() {
     ordersError,
     productsLoading,
     productsError,
+    setActiveOrderFilters,
+    loadMoreOrders,
+    fetchOrdersByDateRange,
+    fetchOrdersForCsvExport,
+    loadMoreCustomers,
+    fetchCustomerOrders,
+    saveAdminSettings,
     addToCart,
     updateCartItemWeight,
     removeFromCart,
@@ -58,11 +77,14 @@ export function App() {
     loadOrderInternalNotes,
     saveOrderInternalNotes,
     syncCatalogToCloud,
+    addProduct,
+    updateProduct,
+    deleteProduct,
     updateProductAvailability,
+    updateProductVisibility,
     resetAllProductsAvailability,
-  } = useButcheryStore();
+  } = useButcheryStore(route);
 
-  const [route, setRoute] = useState<'store' | 'products' | 'admin'>(getRouteFromPath);
   const [orderPanelCategory, setOrderPanelCategory] = useState<MeatCategory | null>(null);
   const [clientOrderType, setClientOrderType] = useState<ClientType | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -151,6 +173,16 @@ export function App() {
           <AdminDashboard
             products={products}
             orders={orders}
+            orderCounts={orderCounts}
+            hasMoreOrders={hasMoreOrders}
+            loadingMoreOrders={loadingMoreOrders}
+            newlyAddedOrdersEvent={newlyAddedOrdersEvent}
+            modifiedOrdersEvent={modifiedOrdersEvent}
+            customers={customers}
+            customersLoading={customersLoading}
+            hasMoreCustomers={hasMoreCustomers}
+            loadingMoreCustomers={loadingMoreCustomers}
+            adminSettings={adminSettings}
             firebaseUser={firebaseUser}
             authReady={authReady}
             isFirebaseAdmin={isFirebaseAdmin}
@@ -161,6 +193,13 @@ export function App() {
             ordersError={ordersError}
             productsLoading={productsLoading}
             productsError={productsError}
+            onOrdersFiltersChange={setActiveOrderFilters}
+            onLoadMoreOrders={loadMoreOrders}
+            onFetchOrdersByDateRange={fetchOrdersByDateRange}
+            onFetchOrdersForCsvExport={fetchOrdersForCsvExport}
+            onLoadMoreCustomers={loadMoreCustomers}
+            onFetchCustomerOrders={fetchCustomerOrders}
+            onSaveAdminSettings={saveAdminSettings}
             onUpdateOrderStatus={updateOrderStatus}
             onUpdateOrderDetails={updateOrderDetails}
             onLoadInternalNotes={loadOrderInternalNotes}
@@ -169,7 +208,11 @@ export function App() {
             onSyncCatalogToCloud={syncCatalogToCloud}
             onBackToStore={() => navigate('store', 'top')}
             onNotify={showToast}
+            onAddProduct={addProduct}
+            onUpdateProduct={updateProduct}
+            onDeleteProduct={deleteProduct}
             onUpdateProductAvailability={updateProductAvailability}
+            onUpdateProductVisibility={updateProductVisibility}
             onResetAllAvailability={resetAllProductsAvailability}
           />
 
@@ -200,6 +243,7 @@ export function App() {
           <main className="flex-1 pb-16 sm:pb-0">
             <ProductsPage
               products={visibleProducts}
+              productsLoading={productsLoading}
               cartCount={cart.length}
               onOpenOrderPanel={(category) => setOrderPanelCategory(category)}
               onOpenCart={() => setCartOpen(true)}

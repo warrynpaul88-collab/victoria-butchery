@@ -14,6 +14,9 @@ import {
   calculateOrderTotalWeightKg,
   canOrderWeight,
   deductStockForItems,
+  formatDateKey,
+  formatKenyanPhonePlus254,
+  formatOrderNumberFromSeq,
   formatOrderSlipText,
   generateOrderNumber,
   getCategoryStockTotals,
@@ -25,6 +28,7 @@ import {
   getProductStockStatus,
   getVisibleProducts,
   isHoneypotTriggered,
+  normalizeClientType,
   normalizeKenyanPhone,
   normalizeOrderStatus,
   ORDER_COOLDOWN_MS,
@@ -525,6 +529,36 @@ test('order rate limit enforces 60s cooldown and honeypot triggers only when pop
   assert.equal(isHoneypotTriggered('   '), false);
   assert.equal(isHoneypotTriggered(undefined), false);
   assert.equal(isHoneypotTriggered('https://spam.example'), true);
+});
+
+test('formatKenyanPhonePlus254, formatDateKey, normalizeClientType, and formatOrderNumberFromSeq handle valid inputs', () => {
+  assert.equal(formatKenyanPhonePlus254('0719 888 245'), '+254719888245');
+  assert.equal(formatKenyanPhonePlus254('254115593115'), '+254115593115');
+  assert.equal(formatKenyanPhonePlus254('+254712345678'), '+254712345678');
+
+  assert.equal(formatDateKey('2026-12-15'), '2026-12-15');
+  assert.equal(formatDateKey(new Date(2026, 11, 5, 14, 30)), '2026-12-05');
+
+  assert.equal(normalizeClientType('hotel'), 'Hotel');
+  assert.equal(normalizeClientType('SUPERMARKET'), 'Supermarket');
+  assert.equal(normalizeClientType('other'), 'Household');
+
+  assert.equal(formatOrderNumberFromSeq(2026, 1), 'VBL-2026-001');
+  assert.equal(formatOrderNumberFromSeq(2026, 42), 'VBL-2026-042');
+  assert.equal(formatOrderNumberFromSeq(2026, 1205), 'VBL-2026-1205');
+});
+
+test('visible and availableToday flags hide unlisted cuts and block sold-out-today cuts', () => {
+  const catalog: Product[] = [
+    { ...sampleProducts[0], visible: false, isVisible: true },
+    { ...sampleProducts[1], visible: true, availableToday: false, isAvailableToday: false },
+  ];
+  assert.equal(getVisibleProducts(catalog).length, 1);
+  assert.equal(getVisibleProducts(catalog)[0].id, 'goat-ribs');
+
+  const check = canOrderWeight(catalog[1], 1);
+  assert.equal(check.allowed, false);
+  assert.equal(check.reason, 'Sold out today.');
 });
 
 

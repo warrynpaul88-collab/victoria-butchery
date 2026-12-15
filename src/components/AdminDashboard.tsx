@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Download,
   Loader2,
   MapPin,
   MessageCircle,
@@ -24,6 +25,7 @@ import {
   ADMIN_INACTIVITY_TIMEOUT_MS,
   ADMIN_INACTIVITY_WARNING_MS,
   buildCustomerDirectWhatsAppUrl,
+  buildOrdersCsv,
   detectNewOrderIds,
   filterAdminOrders,
   formatOrderItemsSummary,
@@ -32,6 +34,7 @@ import {
   hasActiveOrderFilters,
   readAdminSoundMuted,
   readNeedsAttentionCollapsed,
+  type AdminOrderFilterCriteria,
   type AdminOrderStatusFilter,
   writeAdminSoundMuted,
   writeNeedsAttentionCollapsed,
@@ -45,14 +48,22 @@ import {
 import { playAdminChatChime, primeAdminAlertSound } from '../lib/chatNotifications';
 import { signOutStaff } from '../lib/firebase';
 import type {
+  ModifiedOrdersEvent,
+  NewlyAddedOrdersEvent,
+} from '../store/useButcheryStore';
+import type {
   AdminSection,
+  AdminSettings,
   ChatConversation,
   ClientType,
+  CustomerRecord,
   Order,
-  OrderItem,
   OrderInternalNotes,
+  OrderItem,
   OrderStatus,
+  OrderSummaryCounts,
   Product,
+  ProductFormInput,
 } from '../types';
 import { AdminCustomersDirectory } from './AdminCustomersDirectory';
 import { AdminDailySummary } from './AdminDailySummary';
@@ -71,6 +82,16 @@ import { PrintableOrderSlip } from './PrintableOrderSlip';
 interface AdminDashboardProps {
   products: Product[];
   orders: Order[];
+  orderCounts?: OrderSummaryCounts;
+  hasMoreOrders?: boolean;
+  loadingMoreOrders?: boolean;
+  newlyAddedOrdersEvent?: NewlyAddedOrdersEvent | null;
+  modifiedOrdersEvent?: ModifiedOrdersEvent | null;
+  customers?: CustomerRecord[];
+  customersLoading?: boolean;
+  hasMoreCustomers?: boolean;
+  loadingMoreCustomers?: boolean;
+  adminSettings?: AdminSettings | null;
   firebaseUser: User | null;
   authReady: boolean;
   isFirebaseAdmin: boolean;
@@ -81,6 +102,13 @@ interface AdminDashboardProps {
   ordersError: string | null;
   productsLoading: boolean;
   productsError: string | null;
+  onOrdersFiltersChange?: (filters: AdminOrderFilterCriteria) => void;
+  onLoadMoreOrders?: () => Promise<void>;
+  onFetchOrdersByDateRange?: (dateFrom: string, dateTo: string) => Promise<Order[]>;
+  onFetchOrdersForCsvExport?: (filters?: AdminOrderFilterCriteria | null) => Promise<Order[]>;
+  onLoadMoreCustomers?: () => Promise<void>;
+  onFetchCustomerOrders?: (phoneNormalized: string) => Promise<Order[]>;
+  onSaveAdminSettings?: (patch: Partial<AdminSettings>) => Promise<void>;
   onUpdateOrderStatus: (
     orderId: string,
     nextStatus: OrderStatus
@@ -93,6 +121,7 @@ interface AdminDashboardProps {
       deliveryInstructions?: string;
       items?: OrderItem[];
       clientType?: ClientType;
+      orderNotes?: string;
     }
   ) => Promise<void>;
   onLoadInternalNotes?: (orderId: string) => Promise<OrderInternalNotes | null>;
@@ -101,7 +130,11 @@ interface AdminDashboardProps {
   onSyncCatalogToCloud: () => Promise<void>;
   onBackToStore: () => void;
   onNotify: (message: string) => void;
+  onAddProduct?: (input: ProductFormInput) => Promise<void>;
+  onUpdateProduct?: (productId: string, input: ProductFormInput) => Promise<void>;
+  onDeleteProduct?: (productId: string) => Promise<void>;
   onUpdateProductAvailability?: (productId: string, isAvailable: boolean) => Promise<void>;
+  onUpdateProductVisibility?: (productId: string, visible: boolean) => Promise<void>;
   onResetAllAvailability?: () => Promise<void>;
 }
 
@@ -124,6 +157,16 @@ function formatRelativeTime(dateInput: string | Date | number): string {
 export function AdminDashboard({
   products,
   orders,
+  orderCounts,
+  hasMoreOrders = false,
+  loadingMoreOrders = false,
+  newlyAddedOrdersEvent,
+  modifiedOrdersEvent,
+  customers = [],
+  customersLoading = false,
+  hasMoreCustomers = false,
+  loadingMoreCustomers = false,
+  adminSettings,
   firebaseUser,
   authReady,
   isFirebaseAdmin,
@@ -132,13 +175,25 @@ export function AdminDashboard({
   isBrowserOnline = true,
   ordersLoading,
   ordersError,
+  productsLoading,
+  onOrdersFiltersChange,
+  onLoadMoreOrders,
+  onFetchOrdersByDateRange,
+  onFetchOrdersForCsvExport,
+  onLoadMoreCustomers,
+  onFetchCustomerOrders,
+  onSaveAdminSettings,
   onUpdateOrderStatus,
   onUpdateOrderDetails,
   onLoadInternalNotes,
   onSaveInternalNotes,
   onBackToStore,
   onNotify,
+  onAddProduct,
+  onUpdateProduct,
+  onDeleteProduct,
   onUpdateProductAvailability,
+  onUpdateProductVisibility,
   onResetAllAvailability,
 }: AdminDashboardProps) {
   const [activeSection, setActiveSection] = useState<AdminSection>('dashboard');
@@ -148,6 +203,7 @@ export function AdminDashboard({
   const [dateToFilter, setDateToFilter] = useState('');
   const [zoneFilter, setZoneFilter] = useState('All');
   const [clientTypeFilter, setClientTypeFilter] = useState<'All' | ClientType>('All');
+  const [exportingCsv, setExportingCsv] = useState(false);
 
   const [needsAttentionCollapsed, setNeedsAttentionCollapsed] = useState<boolean>(
     readNeedsAttentionCollapsed
@@ -185,11 +241,23 @@ export function AdminDashboard({
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const prevOrderSnapshotsRef = useRef<Map<string, string> | null>(null);
+  const lastAddedSeqRef = useRef<number>(0);
+  const lastModifiedSeqRef = useRef<number>(0);
   const soundMutedRef = useRef(soundMuted);
 
   useEffect(() => {
     soundMutedRef.current = soundMuted;
   }, [soundMuted]);
+
+  // Sync admin preferences loaded from Firestore adminSettings/{uid}
+  useEffect(() => {
+    if (!adminSettings) return;
+    const muted = !adminSettings.soundEnabled;
+    setSoundMuted(muted);
+    writeAdminSoundMuted(muted);
+    setNeedsAttentionCollapsed(adminSettings.needsAttentionCollapsed);
+    writeNeedsAttentionCollapsed(adminSettings.needsAttentionCollapsed);
+  }, [adminSettings]);
 
   // Trigger ~0.8s branded emblem ring transition right after logging in
   useEffect(() => {
@@ -268,7 +336,90 @@ export function AdminDashboard({
   }, [isFirebaseAdmin]);
 
   // Monitor real-time new & updated orders arriving while dashboard is open
+  // When backed by Firestore snapshot.docChanges() (newlyAddedOrdersEvent), uses exact added changes after initial load
   useEffect(() => {
+    if (!isFirebaseAdmin) return;
+    if (newlyAddedOrdersEvent === undefined) return;
+    if (!newlyAddedOrdersEvent || newlyAddedOrdersEvent.seq <= lastAddedSeqRef.current) return;
+    lastAddedSeqRef.current = newlyAddedOrdersEvent.seq;
+
+    const newlyArrived = newlyAddedOrdersEvent.orders;
+    if (newlyArrived.length === 0) return;
+
+    if (!soundMutedRef.current) {
+      playAdminChatChime();
+    }
+    setArrivingOrderIds((prev) => {
+      const next = { ...prev };
+      for (const ord of newlyArrived) next[ord.id] = true;
+      return next;
+    });
+    setHighlightedOrderIds((prev) => {
+      const next = { ...prev };
+      for (const ord of newlyArrived) next[ord.id] = true;
+      return next;
+    });
+    setNewOrderIdsForBell((prev) => {
+      const next = { ...prev };
+      for (const ord of newlyArrived) next[ord.id] = true;
+      return next;
+    });
+
+    const clearSlideTimer = window.setTimeout(() => {
+      setArrivingOrderIds((prev) => {
+        const next = { ...prev };
+        for (const ord of newlyArrived) delete next[ord.id];
+        return next;
+      });
+    }, 950);
+
+    const clearHighlightTimer = window.setTimeout(() => {
+      setHighlightedOrderIds((prev) => {
+        const next = { ...prev };
+        for (const ord of newlyArrived) delete next[ord.id];
+        return next;
+      });
+    }, 4500);
+
+    const latest = newlyArrived[0];
+    onNotify(
+      newlyArrived.length === 1
+        ? `New order ${latest.orderNumber} from ${latest.customerName}.`
+        : `${newlyArrived.length} new customer orders arrived.`
+    );
+
+    return () => {
+      window.clearTimeout(clearSlideTimer);
+      window.clearTimeout(clearHighlightTimer);
+    };
+  }, [isFirebaseAdmin, newlyAddedOrdersEvent, onNotify]);
+
+  useEffect(() => {
+    if (!isFirebaseAdmin) return;
+    if (!modifiedOrdersEvent || modifiedOrdersEvent.seq <= lastModifiedSeqRef.current) return;
+    lastModifiedSeqRef.current = modifiedOrdersEvent.seq;
+
+    const updatedIds = modifiedOrdersEvent.orderIds;
+    if (updatedIds.length === 0) return;
+
+    setFlashedOrderIds((prev) => {
+      const next = { ...prev };
+      for (const id of updatedIds) next[id] = true;
+      return next;
+    });
+    const clearFlashTimer = window.setTimeout(() => {
+      setFlashedOrderIds((prev) => {
+        const next = { ...prev };
+        for (const id of updatedIds) delete next[id];
+        return next;
+      });
+    }, 850);
+    return () => window.clearTimeout(clearFlashTimer);
+  }, [isFirebaseAdmin, modifiedOrdersEvent]);
+
+  // Fallback diff detector only when newlyAddedOrdersEvent is not wired (e.g. standalone unit tests)
+  useEffect(() => {
+    if (newlyAddedOrdersEvent !== undefined) return;
     if (!isFirebaseAdmin || ordersLoading) return;
 
     const currentIds = new Set(orders.map((o) => o.id));
@@ -298,32 +449,24 @@ export function AdminDashboard({
       }
       setArrivingOrderIds((prev) => {
         const next = { ...prev };
-        for (const ord of newlyArrived) {
-          next[ord.id] = true;
-        }
+        for (const ord of newlyArrived) next[ord.id] = true;
         return next;
       });
       setHighlightedOrderIds((prev) => {
         const next = { ...prev };
-        for (const ord of newlyArrived) {
-          next[ord.id] = true;
-        }
+        for (const ord of newlyArrived) next[ord.id] = true;
         return next;
       });
       setNewOrderIdsForBell((prev) => {
         const next = { ...prev };
-        for (const ord of newlyArrived) {
-          next[ord.id] = true;
-        }
+        for (const ord of newlyArrived) next[ord.id] = true;
         return next;
       });
 
       const clearSlideTimer = window.setTimeout(() => {
         setArrivingOrderIds((prev) => {
           const next = { ...prev };
-          for (const ord of newlyArrived) {
-            delete next[ord.id];
-          }
+          for (const ord of newlyArrived) delete next[ord.id];
           return next;
         });
       }, 950);
@@ -331,9 +474,7 @@ export function AdminDashboard({
       const clearHighlightTimer = window.setTimeout(() => {
         setHighlightedOrderIds((prev) => {
           const next = { ...prev };
-          for (const ord of newlyArrived) {
-            delete next[ord.id];
-          }
+          for (const ord of newlyArrived) delete next[ord.id];
           return next;
         });
       }, 4500);
@@ -351,17 +492,13 @@ export function AdminDashboard({
     if (updatedOrderIds.length > 0) {
       setFlashedOrderIds((prev) => {
         const next = { ...prev };
-        for (const id of updatedOrderIds) {
-          next[id] = true;
-        }
+        for (const id of updatedOrderIds) next[id] = true;
         return next;
       });
       const clearFlashTimer = window.setTimeout(() => {
         setFlashedOrderIds((prev) => {
           const next = { ...prev };
-          for (const id of updatedOrderIds) {
-            delete next[id];
-          }
+          for (const id of updatedOrderIds) delete next[id];
           return next;
         });
       }, 850);
@@ -376,13 +513,15 @@ export function AdminDashboard({
         window.clearTimeout(id);
       }
     };
-  }, [isFirebaseAdmin, onNotify, orders, ordersLoading]);
+  }, [isFirebaseAdmin, newlyAddedOrdersEvent, onNotify, orders, ordersLoading]);
 
   // Reset known orders & one-time entrance flags when signed out
   useEffect(() => {
     if (!isFirebaseAdmin) {
       knownOrderIdsRef.current = null;
       prevOrderSnapshotsRef.current = null;
+      lastAddedSeqRef.current = 0;
+      lastModifiedSeqRef.current = 0;
       setHighlightedOrderIds({});
       setArrivingOrderIds({});
       setFlashedOrderIds({});
@@ -481,27 +620,28 @@ export function AdminDashboard({
   }, []);
 
   const newOrdersCount = useMemo(
-    () => orders.filter((o) => o.status === 'New').length,
-    [orders]
+    () => (orderCounts ? orderCounts.newCount : orders.filter((o) => o.status === 'New').length),
+    [orderCounts, orders]
   );
 
   const calledOrdersCount = useMemo(
-    () => orders.filter((o) => o.status === 'Called').length,
-    [orders]
+    () => (orderCounts ? orderCounts.calledCount : orders.filter((o) => o.status === 'Called').length),
+    [orderCounts, orders]
   );
 
   const confirmedCount = useMemo(
-    () => orders.filter((o) => o.status === 'Confirmed').length,
-    [orders]
+    () => (orderCounts ? orderCounts.confirmedCount : orders.filter((o) => o.status === 'Confirmed').length),
+    [orderCounts, orders]
   );
 
   const deliveredTodayCount = useMemo(() => {
+    if (orderCounts) return orderCounts.deliveredTodayCount;
     return orders.filter((o) => {
       if (o.status !== 'Delivered') return false;
       const day = o.deliveredAt ? o.deliveredAt.slice(0, 10) : o.createdAt.slice(0, 10);
       return day === todayIso;
     }).length;
-  }, [orders, todayIso]);
+  }, [orderCounts, orders, todayIso]);
 
   const urgentAttentionOrders = useMemo(
     () => getUrgentAttentionOrders(orders),
@@ -533,6 +673,12 @@ export function AdminDashboard({
       zoneFilter,
     ]
   );
+
+  // Propagate structured server-side filter criteria to Firestore listener
+  useEffect(() => {
+    if (!onOrdersFiltersChange) return;
+    onOrdersFiltersChange(orderFilterCriteria);
+  }, [onOrdersFiltersChange, orderFilterCriteria]);
 
   const filtersAreActive = useMemo(
     () => hasActiveOrderFilters(orderFilterCriteria),
@@ -596,6 +742,7 @@ export function AdminDashboard({
     const nextMuted = !soundMuted;
     setSoundMuted(nextMuted);
     writeAdminSoundMuted(nextMuted);
+    void onSaveAdminSettings?.({ soundEnabled: !nextMuted });
     if (!nextMuted) {
       void primeAdminAlertSound();
     }
@@ -642,6 +789,34 @@ export function AdminDashboard({
     const next = !needsAttentionCollapsed;
     setNeedsAttentionCollapsed(next);
     writeNeedsAttentionCollapsed(next);
+    void onSaveAdminSettings?.({ needsAttentionCollapsed: next });
+  };
+
+  const handleExportOrdersCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const rawOrders = onFetchOrdersForCsvExport
+        ? await onFetchOrdersForCsvExport(orderFilterCriteria)
+        : filteredLatestOrders;
+      const exportOrders = filterAdminOrders(rawOrders, orderFilterCriteria);
+      if (exportOrders.length === 0) {
+        onNotify('No orders match the current filters to export.');
+        return;
+      }
+      const csv = buildOrdersCsv(exportOrders);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `victoria_butcheries_orders_${todayIso}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      onNotify(`Exported ${exportOrders.length} orders to CSV.`);
+    } finally {
+      setExportingCsv(false);
+    }
   };
 
   const handleViewAllUrgent = () => {
@@ -818,11 +993,13 @@ export function AdminDashboard({
               onEnableAlerts={async () => {
                 setSoundMuted(false);
                 writeAdminSoundMuted(false);
+                void onSaveAdminSettings?.({ soundEnabled: true });
                 return adminChats.enableAlerts();
               }}
               onDisableAlerts={() => {
                 setSoundMuted(true);
                 writeAdminSoundMuted(true);
+                void onSaveAdminSettings?.({ soundEnabled: false });
                 adminChats.disableAlerts();
               }}
               onSendReply={adminChats.sendAdminReply}
@@ -834,16 +1011,31 @@ export function AdminDashboard({
         ) : activeSection === 'products' ? (
           <AdminProductsManager
             products={products}
+            productsLoading={productsLoading}
+            onAddProduct={onAddProduct}
+            onUpdateProduct={onUpdateProduct}
+            onDeleteProduct={onDeleteProduct}
             onUpdateAvailability={onUpdateProductAvailability ?? (async () => {})}
+            onUpdateVisibility={onUpdateProductVisibility}
             onResetAllAvailability={onResetAllAvailability ?? (async () => {})}
             onNotify={onNotify}
           />
         ) : activeSection === 'summary' ? (
-          <AdminDailySummary orders={orders} onNotify={onNotify} />
+          <AdminDailySummary
+            orders={orders}
+            onFetchOrdersByDateRange={onFetchOrdersByDateRange}
+            onNotify={onNotify}
+          />
         ) : activeSection === 'customers' ? (
           <AdminCustomersDirectory
+            customers={customers}
+            customersLoading={customersLoading}
+            hasMoreCustomers={hasMoreCustomers}
+            loadingMoreCustomers={loadingMoreCustomers}
             orders={orders}
             ordersLoading={ordersLoading}
+            onLoadMoreCustomers={onLoadMoreCustomers}
+            onFetchCustomerOrders={onFetchCustomerOrders}
             onSelectOrder={(orderId) => handleInspectOrder(orderId)}
           />
         ) : (
@@ -1251,6 +1443,21 @@ export function AdminDashboard({
                       </button>
                     )}
 
+                    <button
+                      type="button"
+                      disabled={exportingCsv}
+                      onClick={() => void handleExportOrdersCsv()}
+                      data-testid="orders-export-csv"
+                      className="vb-btn-outline px-4 py-2 min-h-[44px] text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+                    >
+                      {exportingCsv ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>Export CSV</span>
+                    </button>
+
                     <div className="relative flex-1 sm:flex-initial w-full sm:w-64 lg:w-72">
                       <Search
                         className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1461,7 +1668,7 @@ export function AdminDashboard({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
-                        {filteredLatestOrders.slice(0, 50).map((order, idx) => {
+                        {filteredLatestOrders.map((order, idx) => {
                           const statusMeta =
                             ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
                           const totalKg = calculateOrderTotalWeightKg(order.items);
@@ -1657,7 +1864,7 @@ export function AdminDashboard({
                     className="md:hidden divide-y divide-[var(--border-subtle)]"
                     data-testid="latest-orders-mobile-cards"
                   >
-                    {filteredLatestOrders.slice(0, 50).map((order, idx) => {
+                    {filteredLatestOrders.map((order, idx) => {
                       const statusMeta =
                         ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
                       const totalKg = calculateOrderTotalWeightKg(order.items);
@@ -1840,6 +2047,23 @@ export function AdminDashboard({
                       );
                     })}
                   </div>
+
+                  {hasMoreOrders && onLoadMoreOrders && (
+                    <div className="p-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] flex justify-center">
+                      <button
+                        type="button"
+                        disabled={loadingMoreOrders}
+                        onClick={() => void onLoadMoreOrders()}
+                        data-testid="load-more-orders-button"
+                        className="vb-btn-outline min-h-[44px] px-6 py-2.5 text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        {loadingMoreOrders && (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                        )}
+                        <span>{loadingMoreOrders ? 'Loading more...' : 'Load more orders'}</span>
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
             </section>

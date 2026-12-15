@@ -107,6 +107,7 @@ export function useAdminChats({
   const [liveChatsConnected, setLiveChatsConnected] = useState(false);
 
   const previousUnreadMapRef = useRef<Map<string, number> | null>(null);
+  const isInitialChatsSnapshotRef = useRef(true);
   const alertsEnabledRef = useRef(alertsEnabled);
   const soundMutedRef = useRef(soundMuted);
   const onNewCustomerMessagesRef = useRef(onNewCustomerMessages);
@@ -137,11 +138,13 @@ export function useAdminChats({
       setLocalPendingMessages([]);
       setLiveChatsConnected(false);
       previousUnreadMapRef.current = null;
+      isInitialChatsSnapshotRef.current = true;
       return;
     }
 
     setLoadingConversations(true);
     setListenerError(null);
+    isInitialChatsSnapshotRef.current = true;
 
     const chatsQuery = query(
       collection(db, 'chats'),
@@ -162,11 +165,30 @@ export function useAdminChats({
           )
         );
 
-        // Trigger chime + browser notifications + bell feed for genuinely new customer messages
-        const newlyIncoming = detectNewIncomingCustomerMessages(
-          previousUnreadMapRef.current,
-          mapped
-        );
+        let newlyIncoming: ChatConversation[] = [];
+        if (isInitialChatsSnapshotRef.current) {
+          isInitialChatsSnapshotRef.current = false;
+        } else {
+          const changedIds = new Set<string>();
+          for (const change of snapshot.docChanges()) {
+            if (change.type === 'added' || change.type === 'modified') {
+              changedIds.add(change.doc.id);
+            }
+          }
+          const detectedByUnread = detectNewIncomingCustomerMessages(
+            previousUnreadMapRef.current,
+            mapped
+          );
+          const detectedIds = new Set(detectedByUnread.map((c) => c.id));
+          newlyIncoming = mapped.filter(
+            (c) =>
+              detectedIds.has(c.id) ||
+              (changedIds.has(c.id) &&
+                c.lastMessageSender === 'customer' &&
+                c.unreadByAdmin > (previousUnreadMapRef.current?.get(c.id) ?? 0))
+          );
+        }
+
         if (newlyIncoming.length > 0) {
           onNewCustomerMessagesRef.current?.(newlyIncoming);
           if (!soundMutedRef.current) {

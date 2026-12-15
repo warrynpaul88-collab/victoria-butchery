@@ -25,43 +25,46 @@
           "minLength": 2,
           "maxLength": 40
         },
+        "cuts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20
+        },
         "description": {
           "type": "string",
           "minLength": 2,
           "maxLength": 280
         },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
         "imageKey": {
           "type": "string",
           "enum": ["beef", "goat", "chicken", "pork"]
         },
-        "isVisible": {
+        "visible": {
           "type": "boolean",
           "description": "Controls whether this cut is shown on the public storefront"
         },
-        "isOutOfStock": {
+        "isVisible": {
           "type": "boolean"
         },
-        "isAvailableToday": {
+        "availableToday": {
           "type": "boolean",
           "description": "Toggles whether this cut is available today or sold out today"
+        },
+        "isAvailableToday": {
+          "type": "boolean"
+        },
+        "isOutOfStock": {
+          "type": "boolean"
         },
         "popular": {
           "type": "boolean"
         },
         "sortOrder": {
           "type": "integer"
-        },
-        "pricePerKg": {
-          "type": "number",
-          "description": "Optional legacy field"
-        },
-        "stockKg": {
-          "type": "number",
-          "description": "Optional legacy stock weight in kilograms"
-        },
-        "lowStockThresholdKg": {
-          "type": "number",
-          "description": "Optional legacy threshold"
         },
         "updatedAt": {
           "type": "string",
@@ -72,17 +75,15 @@
         "id",
         "name",
         "category",
-        "cutType",
         "description",
         "imageKey",
-        "isVisible",
-        "isOutOfStock",
+        "visible",
         "updatedAt"
       ]
     },
     "Order": {
       "title": "Order",
-      "description": "A customer meat order or supply inquiry with client type, itemized cuts/weights, delivery location, and dispatch status.",
+      "description": "A customer meat order or supply inquiry with atomic orderNumber, normalized +254 phone, county/area, itemized cuts/kg, totalKg, dateKey, adminNotes, and statusHistory.",
       "type": "object",
       "properties": {
         "id": {
@@ -118,6 +119,14 @@
           "type": "string",
           "format": "date-time"
         },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
         "deliveredAt": {
           "type": "string",
           "format": "date-time"
@@ -128,6 +137,11 @@
           "maxLength": 100
         },
         "customerPhone": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 24
+        },
+        "phone": {
           "type": "string",
           "minLength": 9,
           "maxLength": 24
@@ -143,7 +157,17 @@
           "minLength": 2,
           "maxLength": 100
         },
+        "county": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
         "deliveryAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "area": {
           "type": "string",
           "minLength": 3,
           "maxLength": 200
@@ -174,16 +198,31 @@
         "items": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 25,
-          "description": "Bounded non-empty list of 1 to 25 itemized cuts in the order, each with positive weightKg > 0"
+          "maxItems": 25
+        },
+        "totalKg": {
+          "type": "number"
         },
         "orderNotes": {
           "type": "string",
           "maxLength": 500
         },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
         "status": {
           "type": "string",
           "enum": ["New", "Called", "Confirmed", "Delivered", "Cancelled"]
+        },
+        "statusHistory": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30
         }
       },
       "required": [
@@ -237,7 +276,7 @@
     },
     "CustomerRecord": {
       "title": "CustomerRecord",
-      "description": "Admin-only customer metadata keyed by normalized Kenyan phone digits.",
+      "description": "Admin-only readable customer directory keyed by normalized 254 phone digits, updated atomically on order creation.",
       "type": "object",
       "properties": {
         "phoneNormalized": {
@@ -246,27 +285,41 @@
           "maxLength": 15,
           "pattern": "^254[17][0-9]{8}$"
         },
-        "customerName": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 100
-        },
-        "customerPhone": {
+        "phone": {
           "type": "string",
           "minLength": 9,
           "maxLength": 24
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
         },
         "clientType": {
           "type": "string",
           "enum": ["Household", "Hotel", "Supermarket"]
         },
-        "defaultLocation": {
+        "county": {
           "type": "string",
-          "maxLength": 240
+          "maxLength": 100
         },
-        "notes": {
+        "area": {
           "type": "string",
-          "maxLength": 1000
+          "maxLength": 200
+        },
+        "orderCount": {
+          "type": "integer"
+        },
+        "totalKg": {
+          "type": "number"
+        },
+        "lastOrderAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastOrderId": {
+          "type": "string",
+          "maxLength": 128
         },
         "updatedAt": {
           "type": "string",
@@ -275,11 +328,36 @@
       },
       "required": [
         "phoneNormalized",
-        "customerName",
-        "customerPhone",
+        "phone",
+        "name",
         "clientType",
+        "orderCount",
+        "totalKg",
+        "lastOrderAt",
         "updatedAt"
       ]
+    },
+    "OrderCounter": {
+      "title": "OrderCounter",
+      "description": "Annual order sequence counter document (orders_YYYY) for atomic VBL-YYYY-NNN numbers.",
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer" },
+        "seq": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "seq", "updatedAt"]
+    },
+    "AdminSettings": {
+      "title": "AdminSettings",
+      "description": "Per-admin dashboard UI preferences keyed by admin UID.",
+      "type": "object",
+      "properties": {
+        "soundEnabled": { "type": "boolean" },
+        "needsAttentionCollapsed": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
     },
     "AdminUser": {
       "title": "AdminUser",
@@ -435,6 +513,14 @@
     }
   },
   "firestore": {
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/OrderCounter" },
+      "description": "Annual sequence counter (orders_YYYY) incremented atomically in checkout transactions."
+    },
+    "/adminSettings/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminSettings" },
+      "description": "Per-admin dashboard UI settings readable and writable strictly by the owning admin UID."
+    },
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
       "description": "Visible meat cuts readable by the public storefront; hidden cuts and all mutations strictly restricted to approved admins."
@@ -449,7 +535,7 @@
     },
     "/customers/{customerId}": {
       "schema": { "$ref": "#/entities/CustomerRecord" },
-      "description": "Admin-only customer directory records keyed by normalized phone digits; strictly restricted to approved admins."
+      "description": "Admin-only readable customer directory records keyed by normalized phone digits; public upserts permitted solely inside an order creation transaction."
     },
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminUser" },

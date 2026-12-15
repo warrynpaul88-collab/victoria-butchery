@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Edit2,
-  Eye,
+  History,
   Lock,
   MessageCircle,
   Minus,
@@ -40,6 +40,7 @@ interface OrderDetailSlideOutProps {
       deliveryInstructions?: string;
       items?: OrderItem[];
       clientType?: ClientType;
+      orderNotes?: string;
     }
   ) => Promise<void>;
   onLoadInternalNotes?: (orderId: string) => Promise<OrderInternalNotes | null>;
@@ -68,6 +69,7 @@ export function OrderDetailSlideOut({
   const [editAddress, setEditAddress] = useState('');
   const [editZone, setEditZone] = useState('');
   const [editInstructions, setEditInstructions] = useState('');
+  const [editOrderNotes, setEditOrderNotes] = useState('');
   const [savingAddress, setSavingAddress] = useState(false);
 
   const [itemsDraft, setItemsDraft] = useState<OrderItem[]>([]);
@@ -113,6 +115,7 @@ export function OrderDetailSlideOut({
     setEditAddress(order.deliveryAddress);
     setEditZone(order.deliveryZone);
     setEditInstructions(order.deliveryInstructions);
+    setEditOrderNotes(order.orderNotes);
     setIsEditingAddress(false);
 
     setItemsDraft(order.items.map((it) => ({ ...it })));
@@ -181,9 +184,10 @@ export function OrderDetailSlideOut({
         deliveryAddress: editAddress.trim().slice(0, 200),
         deliveryZone: editZone.trim().slice(0, 100),
         deliveryInstructions: editInstructions.trim().slice(0, 240),
+        orderNotes: editOrderNotes.trim().slice(0, 500),
       });
       setIsEditingAddress(false);
-      onNotify('Delivery details updated.');
+      onNotify('Order location and notes updated.');
     } finally {
       setSavingAddress(false);
     }
@@ -445,6 +449,16 @@ export function OrderDetailSlideOut({
                       className="vb-input w-full px-3 py-1.5 rounded-xl text-sm"
                     />
                   </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Order Notes</label>
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      value={editOrderNotes}
+                      onChange={(e) => setEditOrderNotes(e.target.value)}
+                      className="vb-input w-full px-3 py-1.5 rounded-xl text-sm resize-none"
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -596,6 +610,40 @@ export function OrderDetailSlideOut({
               </button>
             </div>
           </div>
+
+          {/* Status History Audit Trail */}
+          {activeOrder.statusHistory && activeOrder.statusHistory.length > 0 && (
+            <div className="vb-card rounded-2xl p-5 space-y-3 border border-[var(--brand-gold)]/25">
+              <div className="flex items-center gap-1.5 text-[var(--brand-accent-ink)]">
+                <History className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="vb-eyebrow">Status History</span>
+              </div>
+
+              <ol className="space-y-2 border-l-2 border-[var(--brand-gold)]/40 pl-3.5">
+                {[...activeOrder.statusHistory].reverse().map((entry, idx) => {
+                  const meta = ORDER_STATUS_META[entry.status] ?? ORDER_STATUS_META.New;
+                  return (
+                    <li key={`${entry.status}-${entry.time}-${idx}`} className="text-xs flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`font-semibold ${meta.textClass}`}>{entry.status}</span>
+                        <span className="text-[11px] text-[var(--text-muted)] truncate">
+                          by {entry.adminName || (entry.adminUid === 'customer' ? 'Customer' : entry.adminUid)}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                        {new Date(entry.time).toLocaleString('en-KE', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
         </div>
       </div>
     </div>

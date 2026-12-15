@@ -151,6 +151,42 @@ export function normalizeKenyanPhone(phone: string): string {
   return digits;
 }
 
+/**
+ * Formats any valid Kenyan phone input into canonical +254XXXXXXXXX display format.
+ */
+export function formatKenyanPhonePlus254(phone: string): string {
+  const normalized = normalizeKenyanPhone(phone);
+  if (/^254[17]\d{8}$/.test(normalized)) {
+    return `+${normalized}`;
+  }
+  const trimmed = phone.trim();
+  return trimmed || '+254700000000';
+}
+
+export function formatDateKey(input: Date | string = new Date()): string {
+  if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+    return input.trim();
+  }
+  const parsed = typeof input === 'string' ? new Date(input) : input;
+  const safe = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const year = safe.getFullYear();
+  const month = String(safe.getMonth() + 1).padStart(2, '0');
+  const day = String(safe.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function normalizeClientType(raw: unknown): ClientType {
+  const val = String(raw ?? '').trim().toLowerCase();
+  if (val === 'hotel') return 'Hotel';
+  if (val === 'supermarket') return 'Supermarket';
+  return 'Household';
+}
+
+export function formatOrderNumberFromSeq(year: number, seq: number): string {
+  const safeSeq = Math.max(1, Math.floor(seq));
+  return `VBL-${year}-${String(safeSeq).padStart(3, '0')}`;
+}
+
 export function roundWeightKg(weight: number): number {
   if (!Number.isFinite(weight) || weight < 0) return 0;
   return Math.round(weight * 100) / 100;
@@ -175,7 +211,7 @@ export function formatKg(weightKg: number): string {
 
 export function getVisibleProducts(products: Product[]): Product[] {
   return [...products]
-    .filter((product) => product.isVisible !== false)
+    .filter((product) => product.visible !== false && product.isVisible !== false)
     .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }
 
@@ -216,11 +252,11 @@ export function getLowStockCategories(
 }
 
 export function canOrderWeight(
-  product: Pick<Product, 'stockKg' | 'isOutOfStock' | 'isAvailableToday'>,
+  product: Pick<Product, 'stockKg' | 'isOutOfStock' | 'isAvailableToday' | 'availableToday'>,
   requestedWeightKg: number,
   alreadyInCartKg: number = 0
 ): { allowed: boolean; reason?: string } {
-  if (product.isAvailableToday === false) {
+  if (product.availableToday === false || product.isAvailableToday === false) {
     return { allowed: false, reason: 'Sold out today.' };
   }
   if (product.isOutOfStock || product.stockKg <= 0) {
@@ -413,7 +449,7 @@ export function calculateDailySalesSummary(orders: Order[], referenceDate: Date 
     totalOrdersToday += 1;
     if (order.status === 'Cancelled') continue;
     activeOrdersToday += 1;
-    totalRevenueKes += order.totalKes;
+    totalRevenueKes += order.totalKes ?? 0;
     for (const item of order.items) {
       totalKgSold = roundWeightKg(totalKgSold + item.weightKg);
       kgByCategory[item.category] = roundWeightKg(kgByCategory[item.category] + item.weightKg);
@@ -519,7 +555,8 @@ export function getProductsForCategory(
   return products
     .filter(
       (product) =>
-        product.category === category && (includeHidden || product.isVisible !== false)
+        product.category === category &&
+        (includeHidden || (product.visible !== false && product.isVisible !== false))
     )
     .sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999));
 }

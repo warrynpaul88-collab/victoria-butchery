@@ -34,16 +34,33 @@ export interface Product {
   name: string;
   category: MeatCategory;
   cutType: string;
+  cuts?: string[];
   description: string;
+  imageUrl?: string;
   pricePerKg: number;
   stockKg: number;
   lowStockThresholdKg: number;
   isOutOfStock: boolean;
   isVisible: boolean;
+  visible?: boolean;
   isAvailableToday?: boolean;
+  availableToday?: boolean;
   sortOrder?: number;
   imageKey: ImageKey;
   popular?: boolean;
+  updatedAt?: string;
+}
+
+export interface ProductFormInput {
+  id?: string;
+  name: string;
+  category: MeatCategory;
+  description: string;
+  cuts: string[];
+  imageUrl: string;
+  imageKey: ImageKey;
+  visible: boolean;
+  availableToday: boolean;
 }
 
 export interface CartItem {
@@ -54,16 +71,27 @@ export interface CartItem {
   pricePerKg: number;
   weightKg: number;
   prepNotes: string;
+  cutType?: string;
 }
 
 export interface OrderItem {
   productId: string;
   productName: string;
+  meat?: string;
   category: MeatCategory;
+  cut?: string;
   pricePerKg: number;
   weightKg: number;
+  kg?: number;
   subtotalKes: number;
   prepNotes: string;
+}
+
+export interface OrderStatusHistoryEntry {
+  status: OrderStatus;
+  time: string;
+  adminUid: string;
+  adminName?: string;
 }
 
 export interface Order {
@@ -72,22 +100,32 @@ export interface Order {
   source: OrderSource;
   clientType: ClientType;
   createdAt: string; // ISO string
+  updatedAt?: string;
+  updatedBy?: string;
+  dateKey?: string; // YYYY-MM-DD
   deliveredAt?: string | null;
   customerName: string;
-  customerPhone: string;
-  customerPhoneNormalized: string;
+  customerPhone: string; // +254... normalized display phone
+  phone?: string;
+  customerPhoneNormalized: string; // 2547XXXXXXXX digits
   deliveryZone: string;
+  county?: string;
   deliveryAddress: string;
+  area?: string;
   deliveryInstructions: string;
   deliveryDate: string;
   deliverySlot: DeliveryTimeSlot;
   channel: DispatchChannel;
   items: OrderItem[];
+  totalKg?: number;
   orderNotes: string;
-  subtotalKes: number;
-  deliveryFeeKes: number;
-  totalKes: number;
+  notes?: string;
+  adminNotes?: string;
+  subtotalKes?: number;
+  deliveryFeeKes?: number;
+  totalKes?: number;
   status: OrderStatus;
+  statusHistory?: OrderStatusHistoryEntry[];
   stockDeducted: boolean;
 }
 
@@ -96,6 +134,34 @@ export interface OrderInternalNotes {
   updatedByUid: string;
   updatedByName: string;
   updatedAtMs: number;
+}
+
+export interface CustomerRecord {
+  id: string; // normalized 254XXXXXXXXX
+  phone: string; // +254XXXXXXXXX
+  phoneNormalized: string; // 254XXXXXXXXX
+  name: string;
+  clientType: ClientType;
+  county: string;
+  area: string;
+  orderCount: number;
+  totalKg: number;
+  lastOrderAt: string;
+  updatedAt: string;
+  lastOrderId?: string;
+}
+
+export interface AdminSettings {
+  soundEnabled: boolean;
+  needsAttentionCollapsed: boolean;
+  updatedAt?: string;
+}
+
+export interface OrderSummaryCounts {
+  newCount: number;
+  calledCount: number;
+  confirmedCount: number;
+  deliveredTodayCount: number;
 }
 
 export interface CheckoutFormInput {

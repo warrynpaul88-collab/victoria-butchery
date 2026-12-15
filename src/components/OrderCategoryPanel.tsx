@@ -143,9 +143,20 @@ export function OrderCategoryPanel({
             <legend className="text-xs font-semibold tracking-wide text-[var(--text-primary)] mb-2.5">
               1. Choose your {category.toLowerCase()} cut
             </legend>
+            {categoryProducts.length === 0 ? (
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-5 text-center space-y-1.5">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  No {category.toLowerCase()} cuts listed right now
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Our butchers are updating today&rsquo;s list. Reach us on WhatsApp or Phone for custom {category.toLowerCase()} cuts.
+                </p>
+              </div>
+            ) : (
             <div className="space-y-2.5">
               {categoryProducts.map((cut) => {
-                const isSoldOutToday = cut.isAvailableToday === false;
+                const isSoldOutToday =
+                  cut.availableToday === false || cut.isAvailableToday === false;
                 const status = isSoldOutToday ? 'Sold out today' : getProductStockStatus(cut);
                 const disabled = status === 'Out of Stock' || isSoldOutToday;
                 const isSelected = selectedProduct?.id === cut.id;
@@ -199,6 +210,7 @@ export function OrderCategoryPanel({
                 );
               })}
             </div>
+            )}
           </fieldset>
 
           {/* Step 2: Quantity in kg */}
