@@ -54,6 +54,8 @@ export function App() {
     loadOrderInternalNotes,
     saveOrderInternalNotes,
     syncCatalogToCloud,
+    updateProductAvailability,
+    resetAllProductsAvailability,
   } = useButcheryStore();
 
   const [route, setRoute] = useState<'store' | 'products' | 'admin'>(getRouteFromPath);
@@ -154,6 +156,8 @@ export function App() {
             onSyncCatalogToCloud={syncCatalogToCloud}
             onBackToStore={() => navigate('store', 'top')}
             onNotify={showToast}
+            onUpdateProductAvailability={updateProductAvailability}
+            onResetAllAvailability={resetAllProductsAvailability}
           />
 
           <OrderSlipModal

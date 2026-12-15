@@ -7,6 +7,7 @@ import {
   Minus,
   Phone,
   Plus,
+  Printer,
   Save,
   X,
 } from 'lucide-react';
@@ -229,11 +230,11 @@ export function OrderDetailSlideOut({
             <button
               type="button"
               onClick={() => onViewOrderSlip(order)}
-              aria-label="View printable slip"
+              aria-label="Print order slip"
               className="h-9 px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Slip</span>
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Print slip</span>
             </button>
             <button
               type="button"

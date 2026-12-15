@@ -22,10 +22,24 @@ export function ProductsTeaser({
   return (
     <section
       id="products"
-      className="scroll-mt-24 relative bg-[var(--bg-canvas)] text-[var(--text-primary)] py-12 sm:py-16 transition-colors duration-200 border-t border-[var(--border-subtle)]"
+      className="scroll-mt-24 relative bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-14 sm:pt-18 md:pt-20 pb-12 sm:pb-16 transition-colors duration-200"
       aria-labelledby="products-teaser-heading"
     >
-      <div className="w-full site-container space-y-8">
+      {/* Subtle radial antique gold ambient glow at the top of the cream section */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-72 sm:h-96 pointer-events-none overflow-hidden"
+      >
+        <div
+          className="w-full h-full opacity-60 dark:opacity-35"
+          style={{
+            background:
+              'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(201, 162, 75, 0.18), transparent 75%)',
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 w-full site-container space-y-8">
         <ScrollReveal>
           <div className="flex flex-col items-center text-center max-w-2xl mx-auto">
             <div className="inline-flex items-center gap-3">
@@ -47,7 +61,7 @@ export function ProductsTeaser({
           </div>
         </ScrollReveal>
 
-        {/* 4 Category Teaser Cards */}
+        {/* 4 Category Teaser Cards: start cleanly below the faded transition */}
         <div
           className="grid gap-4 sm:gap-6 w-full"
           style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' }}
@@ -65,7 +79,10 @@ export function ProductsTeaser({
                   decoding="async"
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                 />
-                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#161212]/90 via-[#161212]/30 to-transparent" />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#161212]/90 via-[#161212]/30 to-transparent"
+                />
                 <div className="relative z-10 h-full p-5 flex flex-col justify-end">
                   <h3 className="font-display text-xl sm:text-2xl font-bold text-white">
                     {item.title}

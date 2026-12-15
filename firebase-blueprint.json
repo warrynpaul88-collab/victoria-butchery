@@ -41,6 +41,10 @@
         "isOutOfStock": {
           "type": "boolean"
         },
+        "isAvailableToday": {
+          "type": "boolean",
+          "description": "Toggles whether this cut is available today or sold out today"
+        },
         "popular": {
           "type": "boolean"
         },

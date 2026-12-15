@@ -145,8 +145,9 @@ export function OrderCategoryPanel({
             </legend>
             <div className="space-y-2.5">
               {categoryProducts.map((cut) => {
-                const status = getProductStockStatus(cut);
-                const disabled = status === 'Out of Stock';
+                const isSoldOutToday = cut.isAvailableToday === false;
+                const status = isSoldOutToday ? 'Sold out today' : getProductStockStatus(cut);
+                const disabled = status === 'Out of Stock' || isSoldOutToday;
                 const isSelected = selectedProduct?.id === cut.id;
 
                 return (
@@ -154,7 +155,7 @@ export function OrderCategoryPanel({
                     key={cut.id}
                     className={`block rounded-2xl border p-3.5 transition-colors ${
                       disabled
-                        ? 'bg-[var(--bg-surface-muted)] border-[var(--border-subtle)] opacity-60 cursor-not-allowed'
+                        ? 'bg-[var(--bg-surface-muted)] border-[var(--border-subtle)] opacity-50 grayscale cursor-not-allowed'
                         : isSelected
                         ? 'bg-[var(--brand-surface-tint)] border-[var(--brand-gold)] ring-1 ring-[var(--brand-gold)] cursor-pointer'
                         : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer'
@@ -177,7 +178,9 @@ export function OrderCategoryPanel({
                           </span>
                           <span
                             className={`text-[11px] font-semibold whitespace-nowrap shrink-0 ${
-                              status === 'Out of Stock'
+                              isSoldOutToday
+                                ? 'text-[#DC2626] dark:text-[#F87171] font-bold'
+                                : status === 'Out of Stock'
                                 ? 'text-[#991B1B] dark:text-[#FCA5A5]'
                                 : status === 'Low Stock'
                                 ? 'text-[#9A5B13] dark:text-[#FCD34D]'

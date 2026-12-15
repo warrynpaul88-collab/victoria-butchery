@@ -61,7 +61,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'name', 'category', 'cutType', 'description',
-          'imageKey', 'isVisible', 'isOutOfStock', 'popular', 'sortOrder',
+          'imageKey', 'isVisible', 'isOutOfStock', 'isAvailableToday', 'popular', 'sortOrder',
           'pricePerKg', 'stockKg', 'lowStockThresholdKg', 'updatedAt'
         ])
         && data.id is string && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
@@ -73,6 +73,7 @@ service cloud.firestore {
         && data.isVisible is bool
         && data.isOutOfStock is bool
         && data.updatedAt is timestamp
+        && (!('isAvailableToday' in data) || data.isAvailableToday is bool)
         && (!('popular' in data) || data.popular is bool)
         && (!('sortOrder' in data) || (data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000))
         && (!('pricePerKg' in data) || (data.pricePerKg is number && data.pricePerKg >= 0 && data.pricePerKg <= 50000))
@@ -224,7 +225,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'name', 'category', 'cutType', 'description', 'imageKey',
-          'isVisible', 'isOutOfStock', 'popular', 'sortOrder',
+          'isVisible', 'isOutOfStock', 'isAvailableToday', 'popular', 'sortOrder',
           'pricePerKg', 'stockKg', 'lowStockThresholdKg', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidId(productId);

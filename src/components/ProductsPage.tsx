@@ -3,6 +3,7 @@ import { ArrowRight, MessageCircle, Phone, Search, ShoppingBag } from 'lucide-re
 import {
   buildBulkOrderWhatsAppUrl,
   BUSINESS_INFO,
+  formatKg,
   getCategoryStockTotals,
   MEAT_CATEGORIES,
 } from '../lib/butcheryLogic';
@@ -221,91 +222,136 @@ export function ProductsPage({
         </div>
 
         {/* Product Cards Grid */}
-        <div
-          className="grid gap-6 w-full"
-          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}
-          data-testid="products-page-grid"
-        >
-          {visibleCategories.map((category, idx) => {
-            const meta = CATEGORY_CARDS[category];
-            const totalKg = categoryTotals[category];
-            const isOutOfStock = totalKg <= 0;
+        {/* Product Cuts Cards Grid */}
+        {filteredProducts.length === 0 ? (
+          <div className="vb-card rounded-3xl p-10 text-center space-y-3">
+            <p className="font-display text-lg font-bold text-[var(--text-primary)]">
+              No cuts found matching your search
+            </p>
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+              Try searching for another cut (e.g. sirloin, chops, ribs) or select &ldquo;All&rdquo;.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilter('All');
+                setSearchQuery('');
+              }}
+              className="vb-btn-primary px-5 py-2 text-xs cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <span>View all cuts</span>
+            </button>
+          </div>
+        ) : (
+          <div
+            className="grid gap-6 w-full"
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}
+            data-testid="products-page-grid"
+          >
+            {filteredProducts.map((product, idx) => {
+              const isSoldOutToday = product.isAvailableToday === false;
+              const isOutOfStock = product.isOutOfStock || product.stockKg <= 0;
+              const isDisabled = isSoldOutToday || isOutOfStock;
 
-            return (
-              <ScrollReveal key={category} delayMs={idx * 60} className="min-w-0">
-                <article
-                  data-testid={`product-category-card-${category.toLowerCase()}`}
-                  className="product-card-shell group relative h-[420px] sm:h-[450px] lg:h-[460px] w-full min-w-0 rounded-2xl overflow-hidden border border-[var(--border-subtle)] hover:border-[var(--brand-gold)] bg-[var(--bg-surface)] shadow-[var(--card-shadow)] transition-all duration-200"
-                >
-                  <img
-                    src={SITE_IMAGES.categories[meta.imageKey]}
-                    alt={`Fresh ${category} cuts from Victoria Butcheries Limited`}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    decoding="async"
-                    className={`absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none motion-reduce:transition-none ${
-                      isOutOfStock ? 'grayscale opacity-60' : ''
+              return (
+                <ScrollReveal key={product.id} delayMs={(idx % 6) * 50} className="min-w-0">
+                  <article
+                    data-testid={`product-card-${product.id}`}
+                    className={`product-card-shell group relative h-[420px] sm:h-[450px] w-full min-w-0 rounded-2xl overflow-hidden border bg-[var(--bg-surface)] shadow-[var(--card-shadow)] transition-all duration-200 ${
+                      isSoldOutToday
+                        ? 'border-rose-500/50 grayscale opacity-60'
+                        : isOutOfStock
+                        ? 'border-[var(--border-subtle)] grayscale opacity-60'
+                        : 'border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
                     }`}
-                  />
+                  >
+                    <img
+                      src={SITE_IMAGES.categories[product.imageKey]}
+                      alt={`${product.name} — Victoria Butcheries Limited`}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.06] motion-reduce:transform-none motion-reduce:transition-none"
+                    />
 
-                  {/* Dark Bottom Fade Scrim */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-[#161212]/95 via-[#161212]/62 via-48% to-[#161212]/12"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="hidden lg:block absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-[#161212]/96 via-[#161212]/80 via-62% to-[#161212]/28"
-                  />
+                    {/* Dark Bottom Fade Scrim */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-[#161212]/95 via-[#161212]/62 via-48% to-[#161212]/12"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="hidden lg:block absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 bg-gradient-to-t from-[#161212]/96 via-[#161212]/80 via-62% to-[#161212]/28"
+                    />
 
-                  <div className="relative z-10 h-full p-5 sm:p-6 flex flex-col justify-end">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h3 className="font-display text-2xl sm:text-[26px] font-bold text-white leading-tight tracking-tight">
-                        {category}
-                      </h3>
-                      {isOutOfStock && (
-                        <span className="text-xs font-semibold text-[#FCA5A5]">
-                          Out of stock
+                    <div className="relative z-10 h-full p-5 sm:p-6 flex flex-col justify-end">
+                      <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--brand-gold-light)] px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-xs border border-[var(--brand-gold)]/40">
+                          {product.category}
                         </span>
-                      )}
-                    </div>
 
-                    <div className="product-card-details">
-                      <div className="product-card-details-inner">
-                        <p className="mt-2.5 text-sm text-[var(--brand-cream)]/92 leading-relaxed">
-                          {meta.description}
-                        </p>
-                        <div className="mt-3 pt-2.5 border-t border-[var(--brand-gold)]/30">
-                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-gold-light)]">
-                            Popular cuts
+                        {isSoldOutToday ? (
+                          <span className="text-[10px] font-bold text-rose-300 px-2.5 py-0.5 rounded-full bg-rose-950/85 border border-rose-500/60 uppercase tracking-wider">
+                            Sold out today
+                          </span>
+                        ) : isOutOfStock ? (
+                          <span className="text-[10px] font-bold text-[#FCA5A5] px-2.5 py-0.5 rounded-full bg-black/60 border border-rose-500/40 uppercase tracking-wider">
+                            Out of stock
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-semibold text-emerald-300 px-2.5 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-500/40 uppercase tracking-wider">
+                            In Stock
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-display text-xl sm:text-2xl font-bold text-white leading-tight tracking-tight">
+                        {product.name}
+                      </h3>
+
+                      <div className="product-card-details">
+                        <div className="product-card-details-inner">
+                          <p className="mt-2 text-xs sm:text-sm text-[var(--brand-cream)]/92 leading-relaxed line-clamp-2">
+                            {product.description}
                           </p>
-                          <p className="mt-1 text-xs text-[var(--brand-cream)]/85 leading-relaxed">
-                            {meta.popularCuts}
-                          </p>
+                          <div className="mt-2.5 pt-2 border-t border-[var(--brand-gold)]/30 flex items-center justify-between text-[11px] text-[var(--brand-cream)]/80">
+                            <span className="uppercase tracking-wider text-[var(--brand-gold-light)] font-semibold">
+                              Cut: {product.cutType}
+                            </span>
+                            <span className="font-mono tabular-nums">
+                              {formatKg(product.stockKg)} on hand
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="mt-4">
-                      <button
-                        type="button"
-                        disabled={isOutOfStock}
-                        onClick={() => onOpenOrderPanel(category)}
-                        aria-label={`Add ${category} to order`}
-                        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full border border-[var(--brand-gold)]/85 bg-[var(--chrome-dark)]/80 text-white text-sm font-semibold hover:bg-[var(--brand-primary)] hover:text-white hover:border-[var(--brand-gold-light)] focus-visible:bg-[var(--brand-primary)] focus-visible:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] transition-colors duration-200 whitespace-nowrap disabled:opacity-45 disabled:hover:bg-[var(--chrome-dark)]/80 disabled:cursor-not-allowed cursor-pointer"
-                      >
-                        <span>{isOutOfStock ? 'Out of stock' : 'Add to order'}</span>
-                        {!isOutOfStock && (
-                          <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-                        )}
-                      </button>
+                      <div className="mt-4">
+                        <button
+                          type="button"
+                          disabled={isDisabled}
+                          onClick={() => onOpenOrderPanel(product.category)}
+                          aria-label={`Add ${product.name} to order`}
+                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full border border-[var(--brand-gold)]/85 bg-[var(--chrome-dark)]/80 text-white text-sm font-semibold hover:bg-[var(--brand-primary)] hover:text-white hover:border-[var(--brand-gold-light)] focus-visible:bg-[var(--brand-primary)] focus-visible:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold-light)] transition-colors duration-200 whitespace-nowrap disabled:opacity-45 disabled:hover:bg-[var(--chrome-dark)]/80 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <span>
+                            {isSoldOutToday
+                              ? 'Sold out today'
+                              : isOutOfStock
+                              ? 'Out of stock'
+                              : 'Add to order'}
+                          </span>
+                          {!isDisabled && (
+                            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              </ScrollReveal>
-            );
-          })}
-        </div>
+                  </article>
+                </ScrollReveal>
+              );
+            })}
+          </div>
+        )}
 
         {/* How It Works Strip */}
         <ScrollReveal>

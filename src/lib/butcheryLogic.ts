@@ -216,10 +216,13 @@ export function getLowStockCategories(
 }
 
 export function canOrderWeight(
-  product: Pick<Product, 'stockKg' | 'isOutOfStock'>,
+  product: Pick<Product, 'stockKg' | 'isOutOfStock' | 'isAvailableToday'>,
   requestedWeightKg: number,
   alreadyInCartKg: number = 0
 ): { allowed: boolean; reason?: string } {
+  if (product.isAvailableToday === false) {
+    return { allowed: false, reason: 'Sold out today.' };
+  }
   if (product.isOutOfStock || product.stockKg <= 0) {
     return { allowed: false, reason: 'Currently out of stock.' };
   }

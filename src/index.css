@@ -79,6 +79,38 @@
   --card-shadow: 0 22px 48px -22px rgba(0, 0, 0, 0.78);
 }
 
+:root {
+  --hero-extension: clamp(120px, 18vh, 240px);
+}
+
+@media (max-width: 640px) {
+  :root {
+    --hero-extension: clamp(80px, 12vh, 120px);
+  }
+}
+
+.hero-bottom-fade {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(247, 239, 217, 0.18) 32%,
+    rgba(247, 239, 217, 0.68) 68%,
+    #F7EFD9 94%,
+    #F7EFD9 100%
+  );
+}
+
+.dark .hero-bottom-fade {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(22, 18, 18, 0.22) 32%,
+    rgba(22, 18, 18, 0.72) 68%,
+    #161212 94%,
+    #161212 100%
+  );
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);

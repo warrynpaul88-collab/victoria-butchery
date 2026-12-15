@@ -37,6 +37,7 @@ const NAV_ITEMS: {
   { id: 'messages', label: 'Messages', mobileLabel: 'Chat', icon: MessageSquareText },
   { id: 'customers', label: 'Customers', mobileLabel: 'Clients', icon: Users },
   { id: 'products', label: 'Products', mobileLabel: 'Cuts', icon: Package },
+  { id: 'summary', label: 'Daily Summary', mobileLabel: 'Summary', icon: Calendar },
 ];
 
 const SECTION_TITLES: Record<AdminSection, string> = {
@@ -45,6 +46,7 @@ const SECTION_TITLES: Record<AdminSection, string> = {
   messages: 'Live Messages',
   customers: 'Customer Directory',
   products: 'Products & Cuts',
+  summary: 'Daily Summary & Delivery List',
 };
 
 function formatAdminDisplayName(email: string | null): string {
@@ -321,7 +323,7 @@ export function AdminLayout({
         aria-label="Mobile Admin Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[var(--chrome-dark)] border-t border-[var(--brand-gold)]/25 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-6 gap-0.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeSection === item.id;

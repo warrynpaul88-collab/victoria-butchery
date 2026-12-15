@@ -96,6 +96,7 @@ function mapProductDoc(id: string, d: Record<string, unknown>, fallbackIndex: nu
     lowStockThresholdKg: Number(d.lowStockThresholdKg ?? 10),
     isOutOfStock: Boolean(d.isOutOfStock),
     isVisible: d.isVisible === undefined ? true : Boolean(d.isVisible),
+    isAvailableToday: d.isAvailableToday === undefined ? true : Boolean(d.isAvailableToday),
     sortOrder: typeof d.sortOrder === 'number' ? d.sortOrder : fallbackIndex,
     imageKey: (d.imageKey as Product['imageKey']) ?? 'beef',
     popular: Boolean(d.popular),
@@ -698,6 +699,47 @@ export function useButcheryStore() {
     }
   }, [isFirebaseAdmin, products]);
 
+  const updateProductAvailability = useCallback(
+    async (productId: string, isAvailableToday: boolean): Promise<void> => {
+      setProducts((prev) =>
+        prev.map((p) => (p.id === productId ? { ...p, isAvailableToday } : p))
+      );
+      try {
+        await updateDoc(doc(db, 'products', productId), {
+          isAvailableToday,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, `products/${productId}`);
+        } catch {
+          // Maintained in local state
+        }
+      }
+    },
+    []
+  );
+
+  const resetAllProductsAvailability = useCallback(async (): Promise<void> => {
+    setProducts((prev) => prev.map((p) => ({ ...p, isAvailableToday: true })));
+    try {
+      const batch = writeBatch(db);
+      products.forEach((prod) => {
+        batch.update(doc(db, 'products', prod.id), {
+          isAvailableToday: true,
+          updatedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.WRITE, 'products');
+      } catch {
+        // Maintained in local state
+      }
+    }
+  }, [products]);
+
   return {
     products,
     orders,
@@ -722,5 +764,7 @@ export function useButcheryStore() {
     loadOrderInternalNotes,
     saveOrderInternalNotes,
     syncCatalogToCloud,
+    updateProductAvailability,
+    resetAllProductsAvailability,
   };
 }

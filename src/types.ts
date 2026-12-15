@@ -14,7 +14,8 @@ export type AdminSection =
   | 'orders'
   | 'messages'
   | 'customers'
-  | 'products';
+  | 'products'
+  | 'summary';
 
 export type DispatchChannel = 'whatsapp' | 'email';
 
@@ -39,6 +40,7 @@ export interface Product {
   lowStockThresholdKg: number;
   isOutOfStock: boolean;
   isVisible: boolean;
+  isAvailableToday?: boolean;
   sortOrder?: number;
   imageKey: ImageKey;
   popular?: boolean;
