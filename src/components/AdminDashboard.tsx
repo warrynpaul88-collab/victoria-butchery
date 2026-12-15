@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -61,6 +62,9 @@ import { AdminLoginScreen } from './AdminLoginScreen';
 import { AdminMessagesPanel } from './AdminMessagesPanel';
 import type { AdminNotificationItem } from './AdminNotificationBell';
 import { AdminProductsManager } from './AdminProductsManager';
+import { AdminSignInTransition } from './AdminSignInTransition';
+import { OrdersListSkeleton } from './AdminSkeletons';
+import { AnimatedCount } from './AnimatedCount';
 import { OrderDetailSlideOut } from './OrderDetailSlideOut';
 import { PrintableOrderSlip } from './PrintableOrderSlip';
 
@@ -156,11 +160,22 @@ export function AdminDashboard({
   const [selectedOrderIdsForBatch, setSelectedOrderIdsForBatch] = useState<string[]>([]);
   const [slipOrdersToPrint, setSlipOrdersToPrint] = useState<Order[] | null>(null);
 
-  // Real-time alert sound, bell dropdown history & row highlight state
+  // Real-time alert sound, bell dropdown history & live row animations
   const [soundMuted, setSoundMuted] = useState<boolean>(readAdminSoundMuted);
   const [highlightedOrderIds, setHighlightedOrderIds] = useState<Record<string, boolean>>({});
+  const [arrivingOrderIds, setArrivingOrderIds] = useState<Record<string, boolean>>({});
+  const [flashedOrderIds, setFlashedOrderIds] = useState<Record<string, boolean>>({});
+  const [justMarkedCalledIds, setJustMarkedCalledIds] = useState<Record<string, boolean>>({});
   const [newOrderIdsForBell, setNewOrderIdsForBell] = useState<Record<string, boolean>>({});
   const [seenNotificationIds, setSeenNotificationIds] = useState<Record<string, boolean>>({});
+
+  // Branded 0.8s sign-in ring transition & one-time entrance stagger
+  const [showSignInTransition, setShowSignInTransition] = useState(false);
+  const [fadingOutSignInTransition, setFadingOutSignInTransition] = useState(false);
+  const [cardsEntranceActive, setCardsEntranceActive] = useState(true);
+  const [rowsEntranceActive, setRowsEntranceActive] = useState(false);
+  const [initialRowIdsSet, setInitialRowIdsSet] = useState<Set<string> | null>(null);
+  const sawLoginGateRef = useRef(false);
 
   // Idle auto sign-out tracking (29m warning -> 30m sign out)
   const [idleWarningOpen, setIdleWarningOpen] = useState(false);
@@ -169,11 +184,71 @@ export function AdminDashboard({
   const idleSigningOutRef = useRef(false);
 
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
+  const prevOrderSnapshotsRef = useRef<Map<string, string> | null>(null);
   const soundMutedRef = useRef(soundMuted);
 
   useEffect(() => {
     soundMutedRef.current = soundMuted;
   }, [soundMuted]);
+
+  // Trigger ~0.8s branded emblem ring transition right after logging in
+  useEffect(() => {
+    if (!authReady || adminCheckLoading) return;
+
+    if (!isFirebaseAdmin) {
+      sawLoginGateRef.current = true;
+      setShowSignInTransition(false);
+      setFadingOutSignInTransition(false);
+      return;
+    }
+
+    if (sawLoginGateRef.current) {
+      sawLoginGateRef.current = false;
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+
+      if (!prefersReduced) {
+        setShowSignInTransition(true);
+        setFadingOutSignInTransition(false);
+        const fadeTimer = window.setTimeout(() => {
+          setFadingOutSignInTransition(true);
+        }, 520);
+        const hideTimer = window.setTimeout(() => {
+          setShowSignInTransition(false);
+          setFadingOutSignInTransition(false);
+        }, 800);
+        return () => {
+          window.clearTimeout(fadeTimer);
+          window.clearTimeout(hideTimer);
+        };
+      }
+    }
+  }, [adminCheckLoading, authReady, isFirebaseAdmin]);
+
+  // One-time entrance stagger for dashboard cards (never replays on filter/tab updates)
+  useEffect(() => {
+    if (!isFirebaseAdmin || showSignInTransition) return;
+    if (!cardsEntranceActive) return;
+    const timerId = window.setTimeout(() => {
+      setCardsEntranceActive(false);
+    }, 950);
+    return () => window.clearTimeout(timerId);
+  }, [cardsEntranceActive, isFirebaseAdmin, showSignInTransition]);
+
+  // One-time entrance stagger for initial loaded order rows
+  useEffect(() => {
+    if (!isFirebaseAdmin || ordersLoading || initialRowIdsSet !== null) return;
+    const ids = new Set(orders.slice(0, 50).map((o) => o.id));
+    setInitialRowIdsSet(ids);
+    if (ids.size > 0) {
+      setRowsEntranceActive(true);
+      const timerId = window.setTimeout(() => {
+        setRowsEntranceActive(false);
+      }, 1100);
+      return () => window.clearTimeout(timerId);
+    }
+  }, [initialRowIdsSet, isFirebaseAdmin, orders, ordersLoading]);
 
   // Prime Web Audio context silently on first admin interaction so alert chimes always work
   useEffect(() => {
@@ -192,17 +267,42 @@ export function AdminDashboard({
     };
   }, [isFirebaseAdmin]);
 
-  // Monitor real-time new orders arriving while dashboard is open
+  // Monitor real-time new & updated orders arriving while dashboard is open
   useEffect(() => {
     if (!isFirebaseAdmin || ordersLoading) return;
 
     const currentIds = new Set(orders.map((o) => o.id));
     const newlyArrived = detectNewOrderIds(knownOrderIdsRef.current, orders);
 
+    const nextSnapshots = new Map<string, string>();
+    const updatedOrderIds: string[] = [];
+
+    for (const ord of orders) {
+      const signature = `${ord.status}|${ord.deliveryZone}|${ord.deliveryAddress}|${ord.items
+        .map((i) => `${i.productId}:${i.weightKg}`)
+        .join(',')}`;
+      nextSnapshots.set(ord.id, signature);
+      if (prevOrderSnapshotsRef.current !== null) {
+        const prevSig = prevOrderSnapshotsRef.current.get(ord.id);
+        if (prevSig !== undefined && prevSig !== signature) {
+          updatedOrderIds.push(ord.id);
+        }
+      }
+    }
+
+    const cleanupTimers: number[] = [];
+
     if (newlyArrived.length > 0) {
       if (!soundMutedRef.current) {
         playAdminChatChime();
       }
+      setArrivingOrderIds((prev) => {
+        const next = { ...prev };
+        for (const ord of newlyArrived) {
+          next[ord.id] = true;
+        }
+        return next;
+      });
       setHighlightedOrderIds((prev) => {
         const next = { ...prev };
         for (const ord of newlyArrived) {
@@ -217,6 +317,29 @@ export function AdminDashboard({
         }
         return next;
       });
+
+      const clearSlideTimer = window.setTimeout(() => {
+        setArrivingOrderIds((prev) => {
+          const next = { ...prev };
+          for (const ord of newlyArrived) {
+            delete next[ord.id];
+          }
+          return next;
+        });
+      }, 950);
+
+      const clearHighlightTimer = window.setTimeout(() => {
+        setHighlightedOrderIds((prev) => {
+          const next = { ...prev };
+          for (const ord of newlyArrived) {
+            delete next[ord.id];
+          }
+          return next;
+        });
+      }, 4500);
+
+      cleanupTimers.push(clearSlideTimer, clearHighlightTimer);
+
       const latest = newlyArrived[0];
       onNotify(
         newlyArrived.length === 1
@@ -225,16 +348,50 @@ export function AdminDashboard({
       );
     }
 
+    if (updatedOrderIds.length > 0) {
+      setFlashedOrderIds((prev) => {
+        const next = { ...prev };
+        for (const id of updatedOrderIds) {
+          next[id] = true;
+        }
+        return next;
+      });
+      const clearFlashTimer = window.setTimeout(() => {
+        setFlashedOrderIds((prev) => {
+          const next = { ...prev };
+          for (const id of updatedOrderIds) {
+            delete next[id];
+          }
+          return next;
+        });
+      }, 850);
+      cleanupTimers.push(clearFlashTimer);
+    }
+
     knownOrderIdsRef.current = currentIds;
+    prevOrderSnapshotsRef.current = nextSnapshots;
+
+    return () => {
+      for (const id of cleanupTimers) {
+        window.clearTimeout(id);
+      }
+    };
   }, [isFirebaseAdmin, onNotify, orders, ordersLoading]);
 
-  // Reset known orders when signed out
+  // Reset known orders & one-time entrance flags when signed out
   useEffect(() => {
     if (!isFirebaseAdmin) {
       knownOrderIdsRef.current = null;
+      prevOrderSnapshotsRef.current = null;
       setHighlightedOrderIds({});
+      setArrivingOrderIds({});
+      setFlashedOrderIds({});
+      setJustMarkedCalledIds({});
       setNewOrderIdsForBell({});
       setSeenNotificationIds({});
+      setInitialRowIdsSet(null);
+      setRowsEntranceActive(false);
+      setCardsEntranceActive(true);
     }
   }, [isFirebaseAdmin]);
 
@@ -535,6 +692,14 @@ export function AdminDashboard({
     setActionInProgressOrderId(order.id);
     try {
       await onUpdateOrderStatus(order.id, 'Called');
+      setJustMarkedCalledIds((prev) => ({ ...prev, [order.id]: true }));
+      window.setTimeout(() => {
+        setJustMarkedCalledIds((prev) => {
+          const next = { ...prev };
+          delete next[order.id];
+          return next;
+        });
+      }, 480);
       onNotify(`Order ${order.orderNumber} marked as Called.`);
     } catch {
       onNotify(`Failed to update order ${order.orderNumber}.`);
@@ -603,31 +768,41 @@ export function AdminDashboard({
 
   return (
     <>
-      <AdminLayout
-        activeSection={activeSection}
-        adminEmail={firebaseUser?.email ?? null}
-        newOrdersCount={newOrdersCount}
-        unreadMessagesCount={adminChats.totalUnreadCount}
-        isLiveConnected={isLiveConnected}
-        isOffline={isOffline}
-        notifications={notificationItems}
-        unreadAlertsCount={unreadBellCount}
-        soundMuted={soundMuted}
-        onToggleSoundMuted={handleToggleSoundMuted}
-        onMarkAlertsSeen={handleMarkAlertsSeen}
-        onSelectNotification={handleSelectNotification}
-        onSelectSection={setActiveSection}
-        onBackToStore={onBackToStore}
-        onSignOut={handleSignOut}
+      <AdminSignInTransition
+        visible={showSignInTransition}
+        fadingOut={fadingOutSignInTransition}
+      />
+
+      <div
+        className={`transition-opacity duration-300 ${
+          showSignInTransition && !fadingOutSignInTransition ? 'opacity-0' : 'opacity-100'
+        }`}
       >
-        {activeSection === 'messages' ? (
-          <div className="space-y-4">
-            <div className="hidden lg:block">
-              <p className="vb-eyebrow">Live Customer Support</p>
-              <h1 className="font-display text-3xl font-bold text-[var(--text-primary)] mt-1">
-                Messages
-              </h1>
-            </div>
+        <AdminLayout
+          activeSection={activeSection}
+          adminEmail={firebaseUser?.email ?? null}
+          newOrdersCount={newOrdersCount}
+          unreadMessagesCount={adminChats.totalUnreadCount}
+          isLiveConnected={isLiveConnected}
+          isOffline={isOffline}
+          notifications={notificationItems}
+          unreadAlertsCount={unreadBellCount}
+          soundMuted={soundMuted}
+          onToggleSoundMuted={handleToggleSoundMuted}
+          onMarkAlertsSeen={handleMarkAlertsSeen}
+          onSelectNotification={handleSelectNotification}
+          onSelectSection={setActiveSection}
+          onBackToStore={onBackToStore}
+          onSignOut={handleSignOut}
+        >
+          {activeSection === 'messages' ? (
+            <div className="space-y-4">
+              <div className="hidden md:block">
+                <p className="vb-eyebrow">Live Customer Support</p>
+                <h1 className="font-display text-3xl font-bold text-[var(--text-primary)] mt-1">
+                  Messages
+                </h1>
+              </div>
 
             <AdminMessagesPanel
               isFirebaseAdmin={isFirebaseAdmin}
@@ -688,7 +863,10 @@ export function AdminDashboard({
               <section
                 aria-label="Needs Attention"
                 data-testid="admin-needs-attention-strip"
-                className="vb-card rounded-2xl overflow-hidden"
+                style={cardsEntranceActive ? { animationDelay: '0ms' } : undefined}
+                className={`vb-admin-card rounded-2xl overflow-hidden ${
+                  cardsEntranceActive ? 'admin-stagger-enter' : ''
+                }`}
               >
                 <div className="px-4 sm:px-6 py-3 bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
                   <button
@@ -696,7 +874,7 @@ export function AdminDashboard({
                     onClick={handleToggleNeedsAttention}
                     aria-expanded={!needsAttentionCollapsed}
                     data-testid="needs-attention-toggle"
-                    className="min-h-[44px] flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] rounded-xl pr-2"
+                    className="min-h-[44px] flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)] rounded-xl pr-2 active:scale-[0.99]"
                   >
                     <div className="w-9 h-9 rounded-xl bg-[var(--brand-surface-tint)] border border-[var(--brand-gold)]/45 text-[var(--brand-accent-ink)] flex items-center justify-center shrink-0">
                       <PhoneCall className="w-4 h-4" aria-hidden="true" />
@@ -718,7 +896,7 @@ export function AdminDashboard({
                       </p>
                     </div>
                     <ChevronDown
-                      className={`w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform ${
+                      className={`w-4 h-4 text-[var(--text-muted)] shrink-0 transition-transform duration-200 ${
                         needsAttentionCollapsed ? '-rotate-90' : ''
                       }`}
                       aria-hidden="true"
@@ -730,7 +908,7 @@ export function AdminDashboard({
                       type="button"
                       onClick={handleViewAllUrgent}
                       data-testid="needs-attention-view-all"
-                      className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-surface-tint)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                      className="min-h-[44px] px-3.5 rounded-full text-xs font-semibold text-[var(--brand-accent-ink)] hover:bg-[var(--brand-surface-tint)] inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 active:scale-[0.97]"
                     >
                       <span>View all ({urgentAttentionOrders.length})</span>
                       <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -761,15 +939,20 @@ export function AdminDashboard({
                           );
                           const relativeTime = formatRelativeTime(order.createdAt);
                           const isUpdating = actionInProgressOrderId === order.id;
+                          const isJustCalled = Boolean(justMarkedCalledIds[order.id]);
                           const isHighlighted = Boolean(highlightedOrderIds[order.id]);
+                          const isArriving = Boolean(arrivingOrderIds[order.id]);
+                          const isFlashed = Boolean(flashedOrderIds[order.id]);
                           const statusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
 
                           return (
                             <div
                               key={order.id}
                               onClick={() => handleInspectOrder(order.id)}
-                              className={`p-4 sm:px-6 sm:py-3.5 hover:bg-[var(--bg-surface-muted)] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-3 cursor-pointer ${
-                                isHighlighted ? 'bg-[var(--brand-surface-tint)] ring-1 ring-inset ring-[var(--brand-gold)]/60' : ''
+                              className={`p-4 sm:px-6 sm:py-3.5 hover:bg-[var(--bg-surface-muted)] transition-[background-color,box-shadow] duration-500 flex flex-col lg:flex-row lg:items-center justify-between gap-3 cursor-pointer ${
+                                isArriving ? 'admin-order-new-slide' : ''
+                              } ${isFlashed ? 'admin-row-flash' : ''} ${
+                                isHighlighted ? 'bg-[var(--brand-surface-tint)] ring-1 ring-inset ring-[var(--brand-gold)]/70' : ''
                               }`}
                             >
                               <div className="min-w-0">
@@ -778,7 +961,7 @@ export function AdminDashboard({
                                     {order.orderNumber}
                                   </span>
                                   <span
-                                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors duration-300 ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
                                   >
                                     {order.status}
                                   </span>
@@ -826,22 +1009,35 @@ export function AdminDashboard({
                                   <span>WhatsApp</span>
                                 </a>
 
-                                {order.status === 'New' && (
+                                {(order.status === 'New' || isJustCalled) && (
                                   <button
                                     type="button"
-                                    disabled={isUpdating}
+                                    disabled={isUpdating || isJustCalled}
                                     onClick={(e) => handleQuickMarkCalled(e, order)}
-                                    className="min-h-[44px] px-3.5 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-amber-500 text-xs font-semibold text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                    className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.97] disabled:opacity-75 ${
+                                      isJustCalled
+                                        ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
+                                        : 'bg-[var(--bg-surface-muted)] border-[var(--border-strong)] hover:border-[var(--brand-gold)] text-[var(--text-primary)]'
+                                    }`}
                                   >
-                                    <PhoneCall className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                                    <span>Mark called</span>
+                                    {isJustCalled ? (
+                                      <>
+                                        <Check className="w-3.5 h-3.5 admin-tick-pop" aria-hidden="true" />
+                                        <span>Called</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <PhoneCall className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                                        <span>Mark called</span>
+                                      </>
+                                    )}
                                   </button>
                                 )}
 
                                 <button
                                   type="button"
                                   onClick={() => handleInspectOrder(order.id)}
-                                  className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] hover:text-white text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                  className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] hover:text-white text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center gap-1 transition-all cursor-pointer active:scale-[0.97]"
                                 >
                                   <span>Details</span>
                                   <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -864,9 +1060,12 @@ export function AdminDashboard({
                   type="button"
                   onClick={() => handleKpiCardClick('new')}
                   data-testid="kpi-card-new"
-                  className={`min-h-[112px] p-4 vb-card rounded-2xl hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+                  style={cardsEntranceActive ? { animationDelay: '50ms' } : undefined}
+                  className={`min-h-[112px] p-4 vb-admin-card rounded-2xl text-left group cursor-pointer active:scale-[0.98] ${
+                    cardsEntranceActive ? 'admin-stagger-enter' : ''
+                  } ${
                     dashboardStatusFilter === 'New'
-                      ? 'ring-2 ring-[var(--brand-gold)] border-[var(--brand-gold)]'
+                      ? 'ring-2 ring-[var(--brand-gold)] !border-[var(--brand-gold)]'
                       : ''
                   }`}
                 >
@@ -879,7 +1078,11 @@ export function AdminDashboard({
                     </div>
                   </div>
                   <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)]">
-                    {ordersLoading ? '—' : newOrdersCount}
+                    {ordersLoading ? (
+                      <span className="inline-block h-8 w-12 rounded-lg admin-skeleton-shimmer align-middle" />
+                    ) : (
+                      <AnimatedCount value={newOrdersCount} />
+                    )}
                   </p>
                   <p className="mt-1 text-[11px] text-[var(--text-muted)] truncate">
                     Click to filter New
@@ -890,9 +1093,12 @@ export function AdminDashboard({
                   type="button"
                   onClick={() => handleKpiCardClick('called')}
                   data-testid="kpi-card-called"
-                  className={`min-h-[112px] p-4 vb-card rounded-2xl hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+                  style={cardsEntranceActive ? { animationDelay: '100ms' } : undefined}
+                  className={`min-h-[112px] p-4 vb-admin-card rounded-2xl text-left group cursor-pointer active:scale-[0.98] ${
+                    cardsEntranceActive ? 'admin-stagger-enter' : ''
+                  } ${
                     dashboardStatusFilter === 'Called'
-                      ? 'ring-2 ring-[var(--brand-gold)] border-[var(--brand-gold)]'
+                      ? 'ring-2 ring-[var(--brand-gold)] !border-[var(--brand-gold)]'
                       : ''
                   }`}
                 >
@@ -905,7 +1111,11 @@ export function AdminDashboard({
                     </div>
                   </div>
                   <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)]">
-                    {ordersLoading ? '—' : calledOrdersCount}
+                    {ordersLoading ? (
+                      <span className="inline-block h-8 w-12 rounded-lg admin-skeleton-shimmer align-middle" />
+                    ) : (
+                      <AnimatedCount value={calledOrdersCount} />
+                    )}
                   </p>
                   <p className="mt-1 text-[11px] text-[var(--text-muted)] truncate">
                     Click to filter Called
@@ -916,9 +1126,12 @@ export function AdminDashboard({
                   type="button"
                   onClick={() => handleKpiCardClick('confirmed')}
                   data-testid="kpi-card-confirmed"
-                  className={`min-h-[112px] p-4 vb-card rounded-2xl hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+                  style={cardsEntranceActive ? { animationDelay: '150ms' } : undefined}
+                  className={`min-h-[112px] p-4 vb-admin-card rounded-2xl text-left group cursor-pointer active:scale-[0.98] ${
+                    cardsEntranceActive ? 'admin-stagger-enter' : ''
+                  } ${
                     dashboardStatusFilter === 'Confirmed'
-                      ? 'ring-2 ring-[var(--brand-gold)] border-[var(--brand-gold)]'
+                      ? 'ring-2 ring-[var(--brand-gold)] !border-[var(--brand-gold)]'
                       : ''
                   }`}
                 >
@@ -931,7 +1144,11 @@ export function AdminDashboard({
                     </div>
                   </div>
                   <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)]">
-                    {ordersLoading ? '—' : confirmedCount}
+                    {ordersLoading ? (
+                      <span className="inline-block h-8 w-12 rounded-lg admin-skeleton-shimmer align-middle" />
+                    ) : (
+                      <AnimatedCount value={confirmedCount} />
+                    )}
                   </p>
                   <p className="mt-1 text-[11px] text-[var(--text-muted)] truncate">
                     Being cut &amp; packed
@@ -942,9 +1159,12 @@ export function AdminDashboard({
                   type="button"
                   onClick={() => handleKpiCardClick('delivered')}
                   data-testid="kpi-card-delivered"
-                  className={`min-h-[112px] p-4 vb-card rounded-2xl hover:-translate-y-0.5 transition-all text-left group cursor-pointer ${
+                  style={cardsEntranceActive ? { animationDelay: '200ms' } : undefined}
+                  className={`min-h-[112px] p-4 vb-admin-card rounded-2xl text-left group cursor-pointer active:scale-[0.98] ${
+                    cardsEntranceActive ? 'admin-stagger-enter' : ''
+                  } ${
                     dashboardStatusFilter === 'Delivered'
-                      ? 'ring-2 ring-[var(--brand-gold)] border-[var(--brand-gold)]'
+                      ? 'ring-2 ring-[var(--brand-gold)] !border-[var(--brand-gold)]'
                       : ''
                   }`}
                 >
@@ -957,7 +1177,11 @@ export function AdminDashboard({
                     </div>
                   </div>
                   <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)]">
-                    {ordersLoading ? '—' : deliveredTodayCount}
+                    {ordersLoading ? (
+                      <span className="inline-block h-8 w-12 rounded-lg admin-skeleton-shimmer align-middle" />
+                    ) : (
+                      <AnimatedCount value={deliveredTodayCount} />
+                    )}
                   </p>
                   <p className="mt-1 text-[11px] text-[var(--text-muted)] truncate">
                     Completed today
@@ -968,7 +1192,10 @@ export function AdminDashboard({
                   type="button"
                   onClick={() => handleKpiCardClick('messages')}
                   data-testid="kpi-card-unread-messages"
-                  className="col-span-2 sm:col-span-1 min-h-[112px] p-4 vb-card rounded-2xl hover:-translate-y-0.5 transition-all text-left group cursor-pointer"
+                  style={cardsEntranceActive ? { animationDelay: '250ms' } : undefined}
+                  className={`col-span-2 sm:col-span-1 min-h-[112px] p-4 vb-admin-card rounded-2xl text-left group cursor-pointer active:scale-[0.98] ${
+                    cardsEntranceActive ? 'admin-stagger-enter' : ''
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-accent-ink)]">
@@ -979,7 +1206,11 @@ export function AdminDashboard({
                     </div>
                   </div>
                   <p className="mt-2 text-2xl sm:text-3xl font-mono tabular-nums font-bold text-[var(--text-primary)]">
-                    {adminChats.loadingConversations ? '—' : adminChats.totalUnreadCount}
+                    {adminChats.loadingConversations ? (
+                      <span className="inline-block h-8 w-12 rounded-lg admin-skeleton-shimmer align-middle" />
+                    ) : (
+                      <AnimatedCount value={adminChats.totalUnreadCount} />
+                    )}
                   </p>
                   <p className="mt-1 text-[11px] text-[var(--text-muted)] truncate">
                     Open live chat inbox &rarr;
@@ -991,7 +1222,10 @@ export function AdminDashboard({
             {/* 3. ORDERS WORKSPACE (Multi-criteria filters, scrollable table on md+, cards on phones) */}
             <section
               id="dashboard-latest-orders"
-              className="vb-card rounded-2xl overflow-hidden"
+              style={cardsEntranceActive ? { animationDelay: '300ms' } : undefined}
+              className={`vb-admin-card rounded-2xl overflow-hidden ${
+                cardsEntranceActive ? 'admin-stagger-enter' : ''
+              }`}
             >
               <div className="p-4 sm:p-5 border-b border-[var(--border-subtle)] space-y-4 bg-[var(--bg-surface-muted)]">
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -1169,12 +1403,7 @@ export function AdminDashboard({
               </div>
 
               {ordersLoading ? (
-                <div className="p-12 text-center" data-testid="orders-loading-state">
-                  <Loader2 className="w-6 h-6 text-[var(--brand-accent-ink)] animate-spin mx-auto" />
-                  <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
-                    Loading latest orders...
-                  </p>
-                </div>
+                <OrdersListSkeleton />
               ) : filteredLatestOrders.length === 0 ? (
                 <div className="p-10 sm:p-12 text-center" data-testid="orders-empty-state">
                   <div className="w-12 h-12 rounded-full vb-surface-muted text-[var(--brand-accent-ink)] flex items-center justify-center mx-auto mb-3">
@@ -1232,7 +1461,7 @@ export function AdminDashboard({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
-                        {filteredLatestOrders.slice(0, 50).map((order) => {
+                        {filteredLatestOrders.slice(0, 50).map((order, idx) => {
                           const statusMeta =
                             ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
                           const totalKg = calculateOrderTotalWeightKg(order.items);
@@ -1244,14 +1473,28 @@ export function AdminDashboard({
                           );
                           const relativeTime = formatRelativeTime(order.createdAt);
                           const isUpdating = actionInProgressOrderId === order.id;
+                          const isJustCalled = Boolean(justMarkedCalledIds[order.id]);
                           const isSelected = selectedOrderIdsForBatch.includes(order.id);
                           const isHighlighted = Boolean(highlightedOrderIds[order.id]);
+                          const isArriving = Boolean(arrivingOrderIds[order.id]);
+                          const isFlashed = Boolean(flashedOrderIds[order.id]);
+                          const shouldStaggerRow =
+                            rowsEntranceActive && Boolean(initialRowIdsSet?.has(order.id));
 
                           return (
                             <tr
                               key={order.id}
                               onClick={() => handleInspectOrder(order.id)}
-                              className={`hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer group ${
+                              style={
+                                shouldStaggerRow
+                                  ? { animationDelay: `${Math.min(idx, 12) * 50}ms` }
+                                  : undefined
+                              }
+                              className={`hover:bg-[var(--bg-surface-muted)] transition-[background-color,box-shadow] duration-500 cursor-pointer group ${
+                                shouldStaggerRow ? 'admin-stagger-enter' : ''
+                              } ${isArriving ? 'admin-order-new-slide' : ''} ${
+                                isFlashed ? 'admin-row-flash' : ''
+                              } ${
                                 isHighlighted
                                   ? 'bg-[var(--brand-surface-tint)] ring-1 ring-inset ring-[var(--brand-gold)]/70'
                                   : isSelected
@@ -1328,7 +1571,7 @@ export function AdminDashboard({
 
                               <td className="py-3 px-3 whitespace-nowrap">
                                 <span
-                                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border inline-block ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border inline-block transition-colors duration-300 ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
                                 >
                                   {order.status}
                                 </span>
@@ -1339,15 +1582,23 @@ export function AdminDashboard({
                                   className="inline-flex items-center gap-1.5"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  {order.status === 'New' && (
+                                  {(order.status === 'New' || isJustCalled) && (
                                     <button
                                       type="button"
-                                      disabled={isUpdating}
+                                      disabled={isUpdating || isJustCalled}
                                       onClick={(e) => handleQuickMarkCalled(e, order)}
                                       title="Mark order as Called"
-                                      className="min-h-[44px] px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-amber-500 text-[11px] font-semibold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                                      className={`min-h-[44px] px-3 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 transition-all cursor-pointer active:scale-[0.97] disabled:opacity-75 ${
+                                        isJustCalled
+                                          ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
+                                          : 'bg-[var(--bg-surface-muted)] border-[var(--border-strong)] hover:border-[var(--brand-gold)] text-amber-700 dark:text-amber-300'
+                                      }`}
                                     >
-                                      <PhoneCall className="w-3.5 h-3.5" aria-hidden="true" />
+                                      {isJustCalled ? (
+                                        <Check className="w-3.5 h-3.5 admin-tick-pop" aria-hidden="true" />
+                                      ) : (
+                                        <PhoneCall className="w-3.5 h-3.5" aria-hidden="true" />
+                                      )}
                                       <span>Called</span>
                                     </button>
                                   )}
@@ -1356,7 +1607,7 @@ export function AdminDashboard({
                                     href={cleanTel}
                                     title="Call customer"
                                     aria-label={`Call ${order.customerName}`}
-                                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--bg-surface-muted)] hover:bg-[var(--border-subtle)] text-[var(--text-primary)] inline-flex items-center justify-center transition-colors cursor-pointer"
+                                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--bg-surface-muted)] border border-transparent hover:border-[var(--brand-gold)]/55 hover:bg-[var(--border-subtle)] text-[var(--text-primary)] inline-flex items-center justify-center transition-all active:scale-[0.96] cursor-pointer"
                                   >
                                     <Phone className="w-4 h-4" aria-hidden="true" />
                                   </a>
@@ -1368,7 +1619,7 @@ export function AdminDashboard({
                                     title="WhatsApp customer"
                                     aria-label={`WhatsApp ${order.customerName}`}
                                     data-testid={`order-whatsapp-${order.orderNumber}`}
-                                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--brand-surface-tint)] hover:bg-[var(--brand-primary)] text-[var(--brand-accent-ink)] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                                    className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-[var(--brand-surface-tint)] border border-transparent hover:border-[var(--brand-gold)]/65 hover:bg-[var(--brand-primary)] text-[var(--brand-accent-ink)] hover:text-white inline-flex items-center justify-center transition-all active:scale-[0.96] cursor-pointer"
                                   >
                                     <MessageCircle className="w-4 h-4" aria-hidden="true" />
                                   </a>
@@ -1378,7 +1629,7 @@ export function AdminDashboard({
                                     onClick={(e) => handlePrintSingleSlip(e, order)}
                                     title="Print order slip"
                                     aria-label={`Print slip for ${order.orderNumber}`}
-                                    className="min-h-[44px] px-3 rounded-full border border-[var(--border-subtle)] hover:border-[var(--brand-gold)] text-[var(--brand-accent-ink)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                    className="min-h-[44px] px-3 rounded-full border border-[var(--border-subtle)] hover:border-[var(--brand-gold)] text-[var(--brand-accent-ink)] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-all active:scale-[0.97]"
                                   >
                                     <Printer className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span className="hidden xl:inline">Slip</span>
@@ -1387,7 +1638,7 @@ export function AdminDashboard({
                                   <button
                                     type="button"
                                     onClick={() => handleInspectOrder(order.id)}
-                                    className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] text-[var(--brand-accent-ink)] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                    className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:border-[var(--brand-primary)] text-[var(--brand-accent-ink)] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-all active:scale-[0.97] cursor-pointer"
                                   >
                                     <span>Details</span>
                                     <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1406,7 +1657,7 @@ export function AdminDashboard({
                     className="md:hidden divide-y divide-[var(--border-subtle)]"
                     data-testid="latest-orders-mobile-cards"
                   >
-                    {filteredLatestOrders.slice(0, 50).map((order) => {
+                    {filteredLatestOrders.slice(0, 50).map((order, idx) => {
                       const statusMeta =
                         ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
                       const totalKg = calculateOrderTotalWeightKg(order.items);
@@ -1418,15 +1669,29 @@ export function AdminDashboard({
                       );
                       const relativeTime = formatRelativeTime(order.createdAt);
                       const isUpdating = actionInProgressOrderId === order.id;
+                      const isJustCalled = Boolean(justMarkedCalledIds[order.id]);
                       const isSelected = selectedOrderIdsForBatch.includes(order.id);
                       const isHighlighted = Boolean(highlightedOrderIds[order.id]);
+                      const isArriving = Boolean(arrivingOrderIds[order.id]);
+                      const isFlashed = Boolean(flashedOrderIds[order.id]);
+                      const shouldStaggerCard =
+                        rowsEntranceActive && Boolean(initialRowIdsSet?.has(order.id));
 
                       return (
                         <div
                           key={order.id}
                           onClick={() => handleInspectOrder(order.id)}
                           data-testid={`order-card-${order.orderNumber}`}
-                          className={`p-4 space-y-3 transition-colors cursor-pointer ${
+                          style={
+                            shouldStaggerCard
+                              ? { animationDelay: `${Math.min(idx, 12) * 50}ms` }
+                              : undefined
+                          }
+                          className={`p-4 space-y-3 transition-[background-color,box-shadow] duration-500 cursor-pointer ${
+                            shouldStaggerCard ? 'admin-stagger-enter' : ''
+                          } ${isArriving ? 'admin-order-new-slide' : ''} ${
+                            isFlashed ? 'admin-row-flash' : ''
+                          } ${
                             isHighlighted
                               ? 'bg-[var(--brand-surface-tint)] ring-1 ring-inset ring-[var(--brand-gold)]/70'
                               : isSelected
@@ -1465,7 +1730,7 @@ export function AdminDashboard({
                             </div>
 
                             <span
-                              className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                              className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-full border transition-colors duration-300 ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
                             >
                               {order.status}
                             </span>
@@ -1526,22 +1791,35 @@ export function AdminDashboard({
                               <span>WhatsApp</span>
                             </a>
 
-                            {order.status === 'New' && (
+                            {(order.status === 'New' || isJustCalled) && (
                               <button
                                 type="button"
-                                disabled={isUpdating}
+                                disabled={isUpdating || isJustCalled}
                                 onClick={(e) => handleQuickMarkCalled(e, order)}
-                                className="min-h-[44px] px-3 rounded-full bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                className={`min-h-[44px] px-3 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-[0.97] disabled:opacity-75 ${
+                                  isJustCalled
+                                    ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-[var(--bg-surface-muted)] border-[var(--border-strong)] hover:border-[var(--brand-gold)] text-[var(--text-primary)]'
+                                }`}
                               >
-                                <PhoneCall className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                                <span>Mark called</span>
+                                {isJustCalled ? (
+                                  <>
+                                    <Check className="w-4 h-4 admin-tick-pop" aria-hidden="true" />
+                                    <span>Called</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <PhoneCall className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                                    <span>Mark called</span>
+                                  </>
+                                )}
                               </button>
                             )}
 
                             <button
                               type="button"
                               onClick={(e) => handlePrintSingleSlip(e, order)}
-                              className="min-h-[44px] px-3 rounded-full border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="min-h-[44px] px-3 rounded-full border border-[var(--border-subtle)] hover:border-[var(--brand-gold)] text-xs font-semibold text-[var(--text-primary)] inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.97] cursor-pointer"
                             >
                               <Printer className="w-4 h-4 text-[var(--brand-accent-ink)]" aria-hidden="true" />
                               <span>Print slip</span>
@@ -1550,8 +1828,8 @@ export function AdminDashboard({
                             <button
                               type="button"
                               onClick={() => handleInspectOrder(order.id)}
-                              className={`min-h-[44px] px-3 rounded-full border border-[var(--brand-gold)] text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center justify-center gap-1 cursor-pointer ${
-                                order.status === 'New' ? 'col-span-2' : ''
+                              className={`min-h-[44px] px-3 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] hover:text-white text-xs font-semibold text-[var(--brand-accent-ink)] inline-flex items-center justify-center gap-1 transition-all active:scale-[0.97] cursor-pointer ${
+                                order.status === 'New' || isJustCalled ? 'col-span-2' : ''
                               }`}
                             >
                               <span>Inspect details</span>
@@ -1586,7 +1864,8 @@ export function AdminDashboard({
             />
           </div>
         )}
-      </AdminLayout>
+        </AdminLayout>
+      </div>
 
       {/* Also allow inspecting an order directly from Customers tab */}
       {activeSection === 'customers' && (

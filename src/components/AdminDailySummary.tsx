@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Calendar, Download, FileSpreadsheet, Package, Printer, ShoppingBag } from 'lucide-react';
 import { formatKg, MEAT_CATEGORIES, ORDER_STATUS_META } from '../lib/butcheryLogic';
 import type { MeatCategory, Order, OrderStatus } from '../types';
+import { AnimatedCount } from './AnimatedCount';
 
 interface AdminDailySummaryProps {
   orders: Order[];
@@ -172,12 +173,12 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
           const meta = ORDER_STATUS_META[status];
           const count = countsByStatus[status];
           return (
-            <div key={status} className={`vb-card rounded-2xl p-4 border-t-4 ${meta.borderClass}`}>
+            <div key={status} className={`vb-admin-card rounded-2xl p-4 border-t-4 ${meta.borderClass}`}>
               <span className={`text-[10px] font-bold uppercase tracking-wider ${meta.textClass}`}>
                 {status}
               </span>
               <p className="mt-2 text-2xl sm:text-3xl font-mono font-bold text-[var(--text-primary)]">
-                {count}
+                <AnimatedCount value={count} />
               </p>
             </div>
           );
@@ -185,7 +186,7 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
       </div>
 
       {/* 2. Total Kilograms Grouped by Meat Type */}
-      <div className="vb-card rounded-3xl p-6 space-y-4">
+      <div className="vb-admin-card rounded-3xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
@@ -218,7 +219,7 @@ export function AdminDailySummary({ orders, onNotify }: AdminDailySummaryProps) 
       </div>
 
       {/* 3. Delivery List Grouped by County & Area */}
-      <div className="vb-card rounded-3xl p-6 space-y-6 print:shadow-none print:border-none">
+      <div className="vb-admin-card rounded-3xl p-6 space-y-6 print:shadow-none print:border-none">
         <div className="flex items-center justify-between print:hidden">
           <div>
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">

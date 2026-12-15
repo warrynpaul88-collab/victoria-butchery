@@ -461,6 +461,199 @@
   animation: servePanelCrossfade 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.vb-btn-primary:active:not(:disabled),
+.vb-btn-outline:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Admin Premium Motion & Polish */
+.vb-admin-card {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid rgba(201, 162, 75, 0.24);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 2px 6px -1px rgba(10, 8, 8, 0.06),
+    0 14px 32px -12px rgba(10, 8, 8, 0.16);
+  transition:
+    background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vb-admin-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(201, 162, 75, 0.52);
+  box-shadow:
+    0 6px 14px -2px rgba(10, 8, 8, 0.10),
+    0 20px 40px -12px rgba(184, 145, 63, 0.22),
+    0 0 0 1px rgba(201, 162, 75, 0.16);
+}
+
+@keyframes adminFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminSectionCrossfade {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminNewOrderSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+    background-color: rgba(201, 162, 75, 0.22);
+  }
+  35% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    background-color: rgba(201, 162, 75, 0.18);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    background-color: transparent;
+  }
+}
+
+@keyframes adminRowFlash {
+  0% {
+    background-color: rgba(201, 162, 75, 0.20);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes adminLivePulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.45);
+  }
+  50% {
+    opacity: 0.78;
+    box-shadow: 0 0 0 5px rgba(74, 222, 128, 0);
+  }
+}
+
+@keyframes adminUnreadPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+  }
+}
+
+@keyframes adminShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes adminGoldRingDraw {
+  from {
+    stroke-dashoffset: 339.292;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes adminTickPop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes adminToastEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.admin-stagger-enter {
+  animation: adminFadeSlideUp 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.admin-section-enter {
+  animation: adminSectionCrossfade 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.admin-order-new-slide {
+  animation: adminNewOrderSlide 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.admin-row-flash {
+  animation: adminRowFlash 750ms ease-out both;
+}
+
+.admin-live-dot-pulse {
+  animation: adminLivePulse 2.4s ease-in-out infinite;
+}
+
+.admin-unread-badge-pulse {
+  animation: adminUnreadPulse 2.2s ease-in-out infinite;
+}
+
+.admin-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface-muted) 25%,
+    rgba(201, 162, 75, 0.14) 50%,
+    var(--bg-surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: adminShimmer 1.6s ease-in-out infinite;
+}
+
+.admin-gold-ring-draw {
+  stroke-dasharray: 339.292;
+  stroke-dashoffset: 339.292;
+  animation: adminGoldRingDraw 680ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.admin-tick-pop {
+  animation: adminTickPop 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.admin-toast-enter {
+  animation: adminToastEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

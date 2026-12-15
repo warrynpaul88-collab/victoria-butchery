@@ -22,6 +22,7 @@ import {
   ORDER_STATUS_META,
 } from '../lib/butcheryLogic';
 import type { ClientType, Order } from '../types';
+import { CustomersDirectorySkeleton } from './AdminSkeletons';
 
 interface AdminCustomersDirectoryProps {
   orders: Order[];
@@ -73,7 +74,7 @@ export function AdminCustomersDirectory({
       </div>
 
       {/* Filters */}
-      <div className="vb-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="vb-admin-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="relative flex-1 min-w-0 sm:max-w-sm">
           <Search
             className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -131,12 +132,10 @@ export function AdminCustomersDirectory({
 
       {/* Directory Content */}
       {ordersLoading ? (
-        <div className="vb-card rounded-2xl p-10 text-center text-sm text-[var(--text-muted)]">
-          Loading customer directory...
-        </div>
+        <CustomersDirectorySkeleton />
       ) : allCustomers.length === 0 ? (
         <div
-          className="vb-card rounded-2xl p-10 sm:p-12 text-center max-w-2xl mx-auto"
+          className="vb-admin-card rounded-2xl p-10 sm:p-12 text-center max-w-2xl mx-auto"
           data-testid="customers-empty-state"
         >
           <div className="w-12 h-12 rounded-full bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] border border-[var(--brand-gold)]/40 flex items-center justify-center mx-auto">
@@ -150,7 +149,7 @@ export function AdminCustomersDirectory({
           </p>
         </div>
       ) : filteredCustomers.length === 0 ? (
-        <div className="vb-card rounded-2xl p-10 text-center">
+        <div className="vb-admin-card rounded-2xl p-10 text-center">
           <p className="text-sm font-bold text-[var(--text-primary)]">
             No customers match your filters
           </p>
@@ -173,7 +172,7 @@ export function AdminCustomersDirectory({
               <div
                 key={customer.id}
                 data-testid={`customer-card-${customer.id}`}
-                className="vb-card rounded-2xl overflow-hidden"
+                className="vb-admin-card rounded-2xl overflow-hidden"
               >
                 <div className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="min-w-0 space-y-1.5">
@@ -278,7 +277,7 @@ export function AdminCustomersDirectory({
                                 {order.orderNumber}
                               </span>
                               <span
-                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
+                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border transition-colors duration-300 ${statusMeta.textClass} ${statusMeta.bgClass} ${statusMeta.borderClass}`}
                               >
                                 {order.status}
                               </span>

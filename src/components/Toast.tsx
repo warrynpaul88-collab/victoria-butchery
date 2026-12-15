@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 
 interface ToastProps {
   message: string | null;
@@ -10,19 +10,27 @@ export function Toast({ message, onDismiss }: ToastProps) {
 
   return (
     <div
+      key={message}
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 right-5 z-50 max-w-sm bg-[var(--chrome-dark)] dark:bg-[var(--chrome-dark-elevated)] text-[var(--brand-cream)] px-4 py-3 rounded-2xl shadow-xl border border-[var(--brand-gold)]/45 flex items-center justify-between gap-3 transition-colors duration-200"
+      className="admin-toast-enter fixed bottom-20 md:bottom-6 right-4 sm:right-5 z-50 max-w-sm bg-[var(--chrome-dark)] dark:bg-[var(--chrome-dark-elevated)] text-[var(--brand-cream)] pl-4 pr-2 py-2.5 rounded-2xl shadow-[0_14px_34px_-10px_rgba(10,8,8,0.5)] border border-[var(--brand-gold)]/55 flex items-center justify-between gap-2.5 transition-colors duration-200"
     >
-      <p className="text-sm font-medium leading-snug">{message}</p>
+      <div className="flex items-center gap-2.5 min-w-0">
+        <CheckCircle2
+          className="w-4 h-4 text-[var(--brand-gold-light)] shrink-0"
+          aria-hidden="true"
+        />
+        <p className="text-sm font-medium leading-snug">{message}</p>
+      </div>
       <button
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="p-1 rounded-full text-white/70 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 active:scale-[0.95] transition-all cursor-pointer shrink-0"
       >
         <X className="w-4 h-4" />
       </button>
     </div>
   );
 }
+

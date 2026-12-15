@@ -16,6 +16,7 @@ import {
 import { CHAT_MAX_MESSAGE_LENGTH, formatChatTimestamp } from '../lib/chatLogic';
 import type { BrowserNotificationSupport } from '../lib/chatNotifications';
 import type { ChatConversation, ChatMessage } from '../types';
+import { ConversationsListSkeleton } from './AdminSkeletons';
 
 type ConversationFilter = 'all' | 'open' | 'resolved';
 
@@ -88,7 +89,7 @@ export function AdminMessagesPanel({
   if (!isFirebaseAdmin) {
     return (
       <div
-        className="vb-card rounded-2xl p-8 text-center max-w-xl mx-auto"
+        className="vb-admin-card rounded-2xl p-8 text-center max-w-xl mx-auto"
         data-testid="admin-messages-auth-gate"
       >
         <div className="w-12 h-12 rounded-full bg-[var(--brand-surface-tint)] text-[var(--brand-accent-ink)] border border-[var(--brand-gold)]/40 flex items-center justify-center mx-auto">
@@ -151,7 +152,7 @@ export function AdminMessagesPanel({
 
   return (
     <div
-      className="vb-card rounded-2xl overflow-hidden"
+      className="vb-admin-card rounded-2xl overflow-hidden"
       data-testid="admin-messages-panel"
     >
       {/* Top Toolbar */}
@@ -223,9 +224,7 @@ export function AdminMessagesPanel({
 
           <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-subtle)] max-h-[540px]">
             {loadingConversations ? (
-              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                Loading conversations...
-              </div>
+              <ConversationsListSkeleton />
             ) : filteredConversations.length === 0 ? (
               <div className="p-8 text-center text-sm text-[var(--text-muted)]">
                 No {filter === 'all' ? '' : filter} customer conversations yet.
@@ -259,7 +258,7 @@ export function AdminMessagesPanel({
                           {formatChatTimestamp(chat.lastMessageAtMs)}
                         </span>
                         {chat.unreadByAdmin > 0 && (
-                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--brand-primary)] text-white text-[11px] font-bold inline-flex items-center justify-center">
+                          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#DC2626] text-white text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center admin-unread-badge-pulse">
                             {chat.unreadByAdmin}
                           </span>
                         )}
@@ -271,7 +270,7 @@ export function AdminMessagesPanel({
                         {chat.lastMessageText || 'Started a conversation'}
                       </p>
                       <span
-                        className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full transition-colors duration-300 ${
                           chat.status === 'resolved'
                             ? 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]'
                             : 'bg-[#15803D]/15 dark:bg-[#14532D]/40 text-[#15803D] dark:text-[#86EFAC]'

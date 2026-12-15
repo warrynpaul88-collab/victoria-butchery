@@ -76,6 +76,37 @@ export function OrderDetailSlideOut({
 
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
+  const [renderedOrder, setRenderedOrder] = useState<Order | null>(isOpen ? order : null);
+  const [drawerVisible, setDrawerVisible] = useState(false);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+
+    if (isOpen && order) {
+      setRenderedOrder(order);
+      if (prefersReduced) {
+        setDrawerVisible(true);
+        return;
+      }
+      const rafId = window.requestAnimationFrame(() => {
+        setDrawerVisible(true);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    setDrawerVisible(false);
+    if (prefersReduced) {
+      setRenderedOrder(null);
+      return;
+    }
+    const timeoutId = window.setTimeout(() => {
+      setRenderedOrder(null);
+    }, 240);
+    return () => window.clearTimeout(timeoutId);
+  }, [isOpen, order]);
+
   useEffect(() => {
     if (!order || !isOpen) return;
 
@@ -112,23 +143,24 @@ export function OrderDetailSlideOut({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !order) return null;
+  const activeOrder = isOpen && order ? order : renderedOrder;
+  if (!activeOrder) return null;
 
-  const currentStatusMeta = ORDER_STATUS_META[order.status] ?? ORDER_STATUS_META.New;
-  const totalWeightKg = calculateOrderTotalWeightKg(order.items);
+  const currentStatusMeta = ORDER_STATUS_META[activeOrder.status] ?? ORDER_STATUS_META.New;
+  const totalWeightKg = calculateOrderTotalWeightKg(activeOrder.items);
 
-  const telHref = `tel:${order.customerPhone.replace(/\s+/g, '')}`;
+  const telHref = `tel:${activeOrder.customerPhone.replace(/\s+/g, '')}`;
   const whatsappUrl = buildCustomerDirectWhatsAppUrl(
-    order.customerPhone,
-    order.orderNumber,
-    order.customerName
+    activeOrder.customerPhone,
+    activeOrder.orderNumber,
+    activeOrder.customerName
   );
 
   const handleStatusChange = async (nextStatus: OrderStatus) => {
-    if (updatingStatus || nextStatus === order.status) return;
+    if (updatingStatus || nextStatus === activeOrder.status) return;
     setUpdatingStatus(true);
     try {
-      const stockAction = await onUpdateStatus(order.id, nextStatus);
+      const stockAction = await onUpdateStatus(activeOrder.id, nextStatus);
       if (stockAction === 'restored') {
         onNotify(`Status updated to ${nextStatus}. Ordered weights restored to inventory.`);
       } else if (stockAction === 'deducted') {
@@ -145,7 +177,7 @@ export function OrderDetailSlideOut({
     if (!onUpdateOrderDetails) return;
     setSavingAddress(true);
     try {
-      await onUpdateOrderDetails(order.id, {
+      await onUpdateOrderDetails(activeOrder.id, {
         deliveryAddress: editAddress.trim().slice(0, 200),
         deliveryZone: editZone.trim().slice(0, 100),
         deliveryInstructions: editInstructions.trim().slice(0, 240),
@@ -161,7 +193,7 @@ export function OrderDetailSlideOut({
     if (!onUpdateOrderDetails) return;
     setSavingWeights(true);
     try {
-      await onUpdateOrderDetails(order.id, {
+      await onUpdateOrderDetails(activeOrder.id, {
         items: itemsDraft.map((item) => ({
           ...item,
           weightKg: roundWeightKg(item.weightKg),
@@ -178,7 +210,7 @@ export function OrderDetailSlideOut({
     if (!onSaveInternalNotes) return;
     setSavingNotes(true);
     try {
-      await onSaveInternalNotes(order.id, internalNotesText.trim());
+      await onSaveInternalNotes(activeOrder.id, internalNotesText.trim());
       setNotesDirty(false);
       onNotify('Internal staff notes saved.');
     } finally {
@@ -188,7 +220,11 @@ export function OrderDetailSlideOut({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
+      className={`fixed inset-0 z-50 flex justify-end transition-all duration-240 ease-out ${
+        drawerVisible
+          ? 'bg-black/60 backdrop-blur-[3px] opacity-100'
+          : 'bg-black/0 backdrop-blur-none opacity-0 pointer-events-none'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="order-details-drawer-title"
@@ -201,7 +237,11 @@ export function OrderDetailSlideOut({
         className="flex-1 cursor-default"
       />
 
-      <div className="w-full max-w-xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl border-l border-[var(--border-subtle)] overflow-hidden transition-colors duration-200">
+      <div
+        className={`w-full max-w-xl bg-[var(--bg-surface)] text-[var(--text-primary)] h-full flex flex-col shadow-2xl border-l border-[var(--brand-gold)]/35 overflow-hidden transform transition-transform duration-240 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          drawerVisible ? 'translate-x-0' : 'translate-x-full'
+        }`}
+      >
         {/* Top Header */}
         <div className="px-6 py-4 bg-[var(--chrome-dark)] text-white border-b border-[var(--brand-gold)]/30 flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -210,32 +250,32 @@ export function OrderDetailSlideOut({
                 id="order-details-drawer-title"
                 className="font-mono tabular-nums font-bold text-base sm:text-lg text-white"
               >
-                {order.orderNumber}
+                {activeOrder.orderNumber}
               </h2>
               <span
                 className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                  order.clientType === 'Hotel'
+                  activeOrder.clientType === 'Hotel'
                     ? 'bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/60'
                     : 'bg-white/15 text-white'
                 }`}
               >
-                {order.clientType}
+                {activeOrder.clientType}
               </span>
               <span className="text-[11px] text-white/70 hidden sm:inline">
-                {order.source === 'inquiry' ? 'Inquiry Form' : 'Cart Order'}
+                {activeOrder.source === 'inquiry' ? 'Inquiry Form' : 'Cart Order'}
               </span>
             </div>
             <p className="text-xs text-white/70 mt-0.5">
-              Logged {new Date(order.createdAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
+              Logged {new Date(activeOrder.createdAt).toLocaleString('en-KE', { dateStyle: 'medium', timeStyle: 'short' })}
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => onViewOrderSlip(order)}
+              onClick={() => onViewOrderSlip(activeOrder)}
               aria-label="Print order slip"
-              className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-full border border-[var(--brand-gold)] hover:bg-[var(--brand-primary)] text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[0.97]"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Print slip</span>
@@ -244,7 +284,7 @@ export function OrderDetailSlideOut({
               type="button"
               onClick={onClose}
               aria-label="Close details"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer active:scale-[0.95]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -254,7 +294,7 @@ export function OrderDetailSlideOut({
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 bg-[var(--bg-canvas)] transition-colors duration-200">
           {/* Quick Communication Actions */}
-          <div className="vb-card rounded-2xl p-4">
+          <div className="vb-card rounded-2xl p-4 border border-[var(--brand-gold)]/25">
             <p className="vb-eyebrow mb-2.5">Contact &amp; Dispatch Shortcuts</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <a
@@ -263,7 +303,7 @@ export function OrderDetailSlideOut({
                 className="vb-btn-outline min-h-[44px] px-4 py-2.5 text-xs sm:text-sm whitespace-nowrap"
               >
                 <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Call ({order.customerPhone})</span>
+                <span>Call ({activeOrder.customerPhone})</span>
               </a>
 
               <a
@@ -280,19 +320,19 @@ export function OrderDetailSlideOut({
           </div>
 
           {/* Workflow Status Switcher */}
-          <div className="vb-card rounded-2xl p-4">
+          <div className="vb-card rounded-2xl p-4 border border-[var(--brand-gold)]/25">
             <div className="flex items-center justify-between gap-2 mb-3">
               <span className="vb-eyebrow">Workflow Status</span>
               <span
-                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${currentStatusMeta.textClass} ${currentStatusMeta.bgClass} ${currentStatusMeta.borderClass}`}
+                className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border transition-colors duration-300 ${currentStatusMeta.textClass} ${currentStatusMeta.bgClass} ${currentStatusMeta.borderClass}`}
               >
-                Current: {order.status}
+                Current: {activeOrder.status}
               </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5" role="group" aria-label="Update order status">
               {ORDER_STATUS_WORKFLOW.map((statusOption) => {
-                const isSelected = order.status === statusOption;
+                const isSelected = activeOrder.status === statusOption;
                 const meta = ORDER_STATUS_META[statusOption];
                 return (
                   <button
@@ -301,10 +341,10 @@ export function OrderDetailSlideOut({
                     disabled={updatingStatus}
                     onClick={() => void handleStatusChange(statusOption)}
                     data-testid={`status-button-${statusOption.toLowerCase()}`}
-                    className={`min-h-[44px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                    className={`min-h-[44px] px-2 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 cursor-pointer active:scale-[0.97] ${
                       isSelected
                         ? `${meta.bgClass} ${meta.textClass} ${meta.borderClass} ring-2 ring-[var(--text-primary)]/35`
-                        : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        : 'bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:border-[var(--brand-gold)]/55 hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {statusOption}
@@ -315,14 +355,14 @@ export function OrderDetailSlideOut({
           </div>
 
           {/* Customer & Delivery Schedule */}
-          <div className="vb-card rounded-2xl p-5 space-y-4">
+          <div className="vb-card rounded-2xl p-5 space-y-4 border border-[var(--brand-gold)]/25">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
               <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">{order.customerName}</h3>
-                <p className="text-xs font-mono text-[var(--text-secondary)] mt-0.5">{order.customerPhone}</p>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">{activeOrder.customerName}</h3>
+                <p className="text-xs font-mono text-[var(--text-secondary)] mt-0.5">{activeOrder.customerPhone}</p>
               </div>
               <span className="text-xs font-medium text-[var(--text-muted)]">
-                {order.clientType} Delivery
+                {activeOrder.clientType} Delivery
               </span>
             </div>
 
@@ -364,16 +404,16 @@ export function OrderDetailSlideOut({
               {!isEditingAddress ? (
                 <div className="rounded-xl vb-surface-muted p-3 text-xs space-y-1 text-[var(--text-secondary)]">
                   <p className="font-semibold text-[var(--text-primary)]">
-                    {order.deliveryZone}
+                    {activeOrder.deliveryZone}
                   </p>
-                  <p>{order.deliveryAddress}</p>
-                  {order.deliveryInstructions && (
+                  <p>{activeOrder.deliveryAddress}</p>
+                  {activeOrder.deliveryInstructions && (
                     <p className="text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
-                      Note: {order.deliveryInstructions}
+                      Note: {activeOrder.deliveryInstructions}
                     </p>
                   )}
                   <p className="text-[var(--brand-accent-ink)] font-medium pt-1">
-                    Slot: {order.deliveryDate} · {order.deliverySlot}
+                    Slot: {activeOrder.deliveryDate} · {activeOrder.deliverySlot}
                   </p>
                 </div>
               ) : (
@@ -411,7 +451,7 @@ export function OrderDetailSlideOut({
           </div>
 
           {/* Ordered Cuts & Weights */}
-          <div className="vb-card rounded-2xl p-5 space-y-3">
+          <div className="vb-card rounded-2xl p-5 space-y-3 border border-[var(--brand-gold)]/25">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-[var(--text-primary)]">Ordered Cuts &amp; Weights</h3>
@@ -434,7 +474,7 @@ export function OrderDetailSlideOut({
                   <button
                     type="button"
                     onClick={() => {
-                      setItemsDraft(order.items.map((it) => ({ ...it })));
+                      setItemsDraft(activeOrder.items.map((it) => ({ ...it })));
                       setIsEditingWeights(false);
                     }}
                     className="text-xs text-[var(--text-secondary)] hover:underline cursor-pointer"
@@ -454,7 +494,7 @@ export function OrderDetailSlideOut({
             </div>
 
             <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] pt-1">
-              {(isEditingWeights ? itemsDraft : order.items).map((item, idx) => (
+              {(isEditingWeights ? itemsDraft : activeOrder.items).map((item, idx) => (
                 <li key={`${item.productId}-${idx}`} className="py-2.5 flex items-start justify-between gap-3 text-xs">
                   <div className="min-w-0">
                     <p className="font-semibold text-[var(--text-primary)] truncate">{item.productName}</p>
@@ -501,16 +541,16 @@ export function OrderDetailSlideOut({
               ))}
             </ul>
 
-            {order.orderNotes && (
+            {activeOrder.orderNotes && (
               <div className="rounded-xl vb-surface-muted p-3 text-xs text-[var(--text-secondary)]">
                 <p className="font-semibold text-[var(--text-primary)] mb-0.5">Customer Inquiry Notes</p>
-                <p className="whitespace-pre-wrap">{order.orderNotes}</p>
+                <p className="whitespace-pre-wrap">{activeOrder.orderNotes}</p>
               </div>
             )}
           </div>
 
           {/* Internal Staff Notes Card */}
-          <div className="vb-card rounded-2xl p-5 space-y-3">
+          <div className="vb-card rounded-2xl p-5 space-y-3 border border-[var(--brand-gold)]/25">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-[var(--brand-accent-ink)]">
                 <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />

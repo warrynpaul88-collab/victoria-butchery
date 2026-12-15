@@ -97,7 +97,7 @@ export function AdminNotificationBell({
         {unreadCount > 0 && (
           <span
             data-testid={`admin-notification-badge-${variant}`}
-            className="min-w-[20px] h-5 px-1.5 rounded-full bg-[var(--brand-primary)] text-white border border-[var(--brand-gold)]/55 text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center"
+            className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#DC2626] text-white border border-white/25 text-[11px] font-mono tabular-nums font-bold inline-flex items-center justify-center admin-unread-badge-pulse"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -109,7 +109,7 @@ export function AdminNotificationBell({
           role="dialog"
           aria-label="Recent orders and chats"
           data-testid={`admin-notification-dropdown-${variant}`}
-          className="absolute right-0 mt-2 w-[min(92vw,360px)] vb-card rounded-2xl shadow-xl overflow-hidden z-40 border border-[var(--border-strong)]"
+          className="admin-section-enter absolute right-0 mt-2 w-[min(92vw,360px)] vb-admin-card rounded-2xl shadow-xl overflow-hidden z-40 border border-[var(--brand-gold)]/45"
         >
           <div className="px-4 py-3 bg-[var(--bg-surface-muted)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
             <div>
@@ -125,7 +125,7 @@ export function AdminNotificationBell({
               type="button"
               onClick={onToggleSoundMuted}
               data-testid={`admin-sound-mute-toggle-${variant}`}
-              className={`min-h-[44px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer shrink-0 ${
+              className={`min-h-[44px] px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer active:scale-[0.97] shrink-0 ${
                 soundMuted
                   ? 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   : 'bg-[var(--brand-primary)] text-white border-[var(--brand-gold)]/60'

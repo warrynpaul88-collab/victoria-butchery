@@ -81,10 +81,10 @@ export function AdminProductsManager({
           return (
             <div
               key={product.id}
-              className={`vb-card rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 border ${
+              className={`vb-admin-card rounded-2xl p-5 flex flex-col justify-between gap-4 ${
                 isAvailable
-                  ? 'border-[var(--border-subtle)] hover:border-[var(--brand-gold)]'
-                  : 'border-[#EF4444]/40 bg-[#EF4444]/5 dark:bg-[#EF4444]/10'
+                  ? ''
+                  : '!border-[#EF4444]/45 bg-[#EF4444]/5 dark:bg-[#EF4444]/10'
               }`}
             >
               <div className="flex items-start gap-4">
