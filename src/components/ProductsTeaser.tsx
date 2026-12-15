@@ -22,7 +22,11 @@ export function ProductsTeaser({
   return (
     <section
       id="products"
-      className="scroll-mt-24 relative bg-[var(--bg-canvas)] text-[var(--text-primary)] pt-14 sm:pt-18 md:pt-20 pb-12 sm:pb-16 transition-colors duration-200"
+      className="scroll-mt-24 relative bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200"
+      style={{
+        paddingTop: 'clamp(56px, 8vw, 96px)',
+        paddingBottom: 'clamp(64px, 9vw, 128px)',
+      }}
       aria-labelledby="products-teaser-heading"
     >
       {/* Subtle radial antique gold ambient glow at the top of the cream section */}

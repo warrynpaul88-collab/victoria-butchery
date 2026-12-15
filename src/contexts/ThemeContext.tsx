@@ -31,15 +31,12 @@ function readStoredPreference(): ThemeMode | null {
 }
 
 function getInitialTheme(): ThemeMode {
-  if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
-    return 'dark';
-  }
   if (typeof window !== 'undefined') {
     const stored = readStoredPreference();
     if (stored) return stored;
-    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
+  }
+  if (typeof document !== 'undefined' && document.documentElement.classList.contains('dark')) {
+    return 'dark';
   }
   return 'light';
 }
@@ -51,7 +48,7 @@ function applyThemeToDom(mode: ThemeMode) {
   root.style.colorScheme = mode;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
-    themeMeta.setAttribute('content', mode === 'dark' ? '#161212' : '#6D1020');
+    themeMeta.setAttribute('content', mode === 'dark' ? '#161212' : '#FBF7EE');
   }
 }
 
@@ -61,22 +58,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     applyThemeToDom(theme);
   }, [theme]);
-
-  // Follow device setting automatically on first visit if user has not made a manual choice yet
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-    const handleChange = (e: MediaQueryListEvent) => {
-      if (readStoredPreference() !== null) return;
-      const next: ThemeMode = e.matches ? 'dark' : 'light';
-      setThemeState(next);
-      applyThemeToDom(next);
-    };
-
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
 
   const setTheme = useCallback((next: ThemeMode) => {
     try {

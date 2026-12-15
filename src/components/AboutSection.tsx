@@ -163,11 +163,11 @@ export function AboutSection() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="scroll-mt-24 relative overflow-x-clip bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] transition-colors duration-200"
-      style={{ paddingBlock: 'clamp(48px, 7vw, 96px)' }}
+      className="scroll-mt-24 relative overflow-x-clip bg-[var(--bg-canvas-alt)] text-[var(--text-primary)] border-t border-[var(--brand-gold)]/25 transition-colors duration-200"
+      style={{ paddingBlock: 'clamp(64px, 9vw, 128px)' }}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--brand-gold)] to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[var(--brand-gold)]/35 to-transparent" />
         <BrandSwoosh
           variant="edge-right"
           className="hidden xl:block absolute top-14 -right-14 w-56 2xl:w-64 h-auto opacity-85"

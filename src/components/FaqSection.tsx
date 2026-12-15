@@ -56,7 +56,8 @@ export function FaqSection() {
   return (
     <section
       id="faq"
-      className="scroll-mt-24 relative bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] py-12 sm:py-16 lg:py-20 transition-colors duration-200"
+      className="scroll-mt-24 relative bg-[var(--bg-canvas-alt)] text-[var(--text-primary)] border-t border-[var(--brand-gold)]/25 transition-colors duration-200"
+      style={{ paddingBlock: 'clamp(64px, 9vw, 128px)' }}
       aria-labelledby="faq-heading"
     >
       <div className="w-full site-container space-y-10">

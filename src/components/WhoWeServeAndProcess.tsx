@@ -225,7 +225,8 @@ export function WhoWeServeAndProcess({
       <section
         id="who-we-serve"
         aria-labelledby="who-we-serve-heading"
-        className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] py-10 sm:py-14 lg:py-16 transition-colors duration-200"
+        className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--brand-gold)]/25 transition-colors duration-200"
+        style={{ paddingBlock: 'clamp(64px, 9vw, 128px)' }}
       >
         <BrandSwoosh
           variant="edge-right"
@@ -437,7 +438,8 @@ export function WhoWeServeAndProcess({
         {/* How It Works */}
         <section
           id="how-it-works"
-          className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] border-t border-[var(--border-subtle)] py-10 sm:py-14 lg:py-18 transition-colors duration-200"
+          className="scroll-mt-20 relative overflow-hidden bg-[var(--bg-canvas-alt)] text-[var(--text-primary)] border-t border-[var(--brand-gold)]/25 transition-colors duration-200"
+          style={{ paddingBlock: 'clamp(64px, 9vw, 128px)' }}
         >
           <div className="w-full site-container">
             <ScrollReveal>

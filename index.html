@@ -30,20 +30,17 @@
       (function () {
         try {
           var stored = localStorage.getItem('vb-theme');
-          var prefersDark =
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var isDark = stored === 'dark' || (stored !== 'light' && prefersDark);
+          var isDark = stored === 'dark';
           var root = document.documentElement;
           root.classList.toggle('dark', isDark);
           root.style.colorScheme = isDark ? 'dark' : 'light';
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', isDark ? '#161212' : '#6D1020');
+          if (meta) meta.setAttribute('content', isDark ? '#161212' : '#FBF7EE');
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[var(--brand-gold)]/30 selection:text-[var(--text-primary)]">
+  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[#6D1020]/20 selection:text-[#1A1514] dark:selection:bg-[#C9A24B]/30 dark:selection:text-[#F7EFD9]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
